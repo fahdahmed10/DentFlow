@@ -2264,19 +2264,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\afahd\\.nuget\\packages\\": {}
+    "C:\\Users\\LOQ\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\afahd\\OneDrive\\المستندات\\GitHub\\DentFlow\\App\\App.csproj",
+      "projectUniqueName": "C:\\Users\\LOQ\\OneDrive\\Desktop\\DentFlow\\App\\App.csproj",
       "projectName": "App",
-      "projectPath": "C:\\Users\\afahd\\OneDrive\\المستندات\\GitHub\\DentFlow\\App\\App.csproj",
-      "packagesPath": "C:\\Users\\afahd\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\afahd\\OneDrive\\المستندات\\GitHub\\DentFlow\\App\\obj\\",
+      "projectPath": "C:\\Users\\LOQ\\OneDrive\\Desktop\\DentFlow\\App\\App.csproj",
+      "packagesPath": "C:\\Users\\LOQ\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\LOQ\\OneDrive\\Desktop\\DentFlow\\App\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\afahd\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\LOQ\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net10.0"
