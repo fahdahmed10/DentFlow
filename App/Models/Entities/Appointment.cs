@@ -5,7 +5,7 @@ public class Appointment
     public int AppointmentId { get; set; }
     public DateTime StartAt { get; set; }
     public DateTime EndAt { get; set; }
-    public string Status { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty; //Booked, Rescheduled, Completed, Cancelled
     public string? Reason { get; set; }
     public string? Notes { get; set; }
     public string? ExternalCalendarEventId { get; set; }
