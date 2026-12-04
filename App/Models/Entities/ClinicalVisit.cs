@@ -5,7 +5,7 @@ public class ClinicalVisit
     public int ClinicalVisitId { get; set; }
     public DateTime StartAt { get; set; }
     public DateTime EndAt { get; set; }
-    public string Stage { get; set; } = string.Empty;  //(Consultation, Treatment, FollowUp)
+    public string Stage { get; set; } = string.Empty; // Consultation, Treatment, FollowUp
     public string Outcomes { get; set; } = string.Empty;
     public string? ClinicalNotes { get; set; }
     public DateOnly VisitDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -18,4 +18,6 @@ public class ClinicalVisit
 
     public int PatientId { get; set; }
     public Patient Patient { get; set; } = null!;
+
+    public ICollection<Document> Documents { get; set; } = new List<Document>();
 }

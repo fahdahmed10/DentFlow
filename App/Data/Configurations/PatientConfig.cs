@@ -15,7 +15,7 @@ public class PatientConfig : IEntityTypeConfiguration<Patient>
         builder.Property(p => p.LastName).IsRequired().HasMaxLength(100);
         builder.Property(p => p.DateOfBirth).IsRequired();
         builder.Property(p => p.Gender).IsRequired().HasMaxLength(10);
-        builder.Property(p => p.PhoneNumbers).IsRequired().HasMaxLength(50);
+        builder.Property(p => p.PhoneNumber).IsRequired().HasMaxLength(50);
 
         builder.Property(p => p.Email).IsRequired().HasMaxLength(100);
         builder.HasIndex(p => p.Email).IsUnique();
@@ -23,5 +23,22 @@ public class PatientConfig : IEntityTypeConfiguration<Patient>
         builder.Property(p => p.Address).HasMaxLength(200);
         builder.Property(p => p.PhotoPath).HasMaxLength(200);
         builder.Property(p => p.CreatedAt).IsRequired();
+        builder.HasOne(p => p.User)
+            .WithMany()
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.Appointments)
+            .WithOne(a => a.Patient)
+            .HasForeignKey(a => a.PatientId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.ClinicalVisits)
+            .WithOne(cv => cv.Patient)
+            .HasForeignKey(cv => cv.PatientId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.Documents)
+            .WithOne(d => d.Patient)
+            .HasForeignKey(d => d.PatientId)
+            .OnDelete(DeleteBehavior.Cascade);
+        
     }
 }
