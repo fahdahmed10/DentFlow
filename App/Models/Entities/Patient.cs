@@ -18,4 +18,7 @@ public class Patient
     public ApplicationUser User { get; set; } = null!;  // Navigation property
     
     public string Specialty { get; set; } = string.Empty;  // Specialty of the patient
+
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();  // Navigation property to appointments
+
 }
