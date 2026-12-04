@@ -22,4 +22,5 @@ public class Appointment
     public int PatientId {get; set;} // Foreign key to Patient
     public Patient Patient {get; set;} = null!; // Navigation property to Patient  
 
+    public ClinicalVisit visit {get; set;} = null!;
 }
