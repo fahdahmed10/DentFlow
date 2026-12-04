@@ -21,4 +21,5 @@ public class Patient
 
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();  // Navigation property to appointments
 
+    public ICollection<ClinicalVisit> ClinicalVisits { get; set; } = new List<ClinicalVisit>();  // Navigation property to clinical visits
 }

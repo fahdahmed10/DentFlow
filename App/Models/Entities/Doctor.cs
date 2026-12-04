@@ -22,4 +22,7 @@ public class Doctor
     public ApplicationUser User { get; set; } = null!;
 
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>(); // Navigation property to appointments
+
+    public ICollection<ClinicalVisit> ClinicalVisits  {get; set; } = new List<ClinicalVisit>(); // Navigation property to Visits
+
 }
