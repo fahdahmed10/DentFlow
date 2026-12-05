@@ -147,4 +147,171 @@ public class PatientsController : Controller
         // Post/Redirect/Get: refreshing the next page will not submit the form again.
         return RedirectToAction(nameof(Index));
     }
+
+    // =====================================================================
+    // MEMBER 5: EDIT (Step 8) AND DELETE (Step 9)
+    // =====================================================================
+
+    // GET /Patients/Edit/5?page=2: show the form pre-filled with the patient's current data.
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id, int page = 1)
+    {
+        var patient = await _db.Patients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.PatientId == id);
+
+        // Handle a missing record (deleted meanwhile, or a typed URL): go back to the list with a message.
+        if (patient is null)
+        {
+            TempData["Error"] = $"Patient #{id} was not found. It may have been deleted.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        // Entity -> ViewModel, so the form only ever sees the fields it may change.
+        return View(new PatientEditViewModel
+        {
+            PatientId = patient.PatientId,
+            Page = page,
+            FirstName = patient.FirstName,
+            MiddleName = patient.MiddleName,
+            LastName = patient.LastName,
+            DateOfBirth = patient.DateOfBirth,
+            Gender = patient.Gender,
+            PhoneNumbers = patient.PhoneNumbers,
+            Email = patient.Email,
+            Address = patient.Address,
+            CurrentPhotoPath = patient.PhotoPath
+        });
+    }
+
+    // POST /Patients/Edit/5: validate again, update the row, handle the photo, redirect to the list.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, PatientEditViewModel model)
+    {
+        // The ID in the URL and the ID in the form must agree.
+        if (id != model.PatientId)
+        {
+            return BadRequest();
+        }
+
+        // Tracked on purpose (no AsNoTracking): EF Core notices our changes and writes an UPDATE.
+        var patient = await _db.Patients.FirstOrDefaultAsync(p => p.PatientId == id);
+        if (patient is null)
+        {
+            TempData["Error"] = $"Patient #{id} was not found. It may have been deleted.";
+            return RedirectToAction(nameof(Index), new { page = model.Page });
+        }
+
+        // Never trust the form for the photo path: use the one stored in the database.
+        model.CurrentPhotoPath = patient.PhotoPath;
+
+        // Unique email, but ignore this patient's own row, otherwise saving without changing the email would fail.
+        var email = model.Email?.Trim() ?? string.Empty;
+        if (!string.IsNullOrEmpty(email) &&
+            await _db.Patients.AnyAsync(p => p.PatientId != id && p.Email.ToLower() == email.ToLower()))
+        {
+            ModelState.AddModelError(nameof(model.Email), "Another patient with this email is already registered.");
+        }
+
+        // Same photo rules as registration (size, type, real image bytes).
+        var photoError = await _photos.ValidateAsync(model.Photo);
+        if (photoError is not null)
+        {
+            ModelState.AddModelError(nameof(model.Photo), photoError);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // ---- Photo decision: keep the current one, replace it, or remove it ----
+        var oldPhotoPath = patient.PhotoPath;
+        string? newPhotoPath = null;
+
+        if (model.Photo is not null && model.Photo.Length > 0)
+        {
+            // Replace: save the new file first. The old file is deleted only AFTER the database update succeeds,
+            // so a failed save never leaves the patient without their photo.
+            newPhotoPath = await _photos.SaveAsync(model.Photo);
+            patient.PhotoPath = newPhotoPath;
+        }
+        else if (model.RemovePhoto)
+        {
+            patient.PhotoPath = string.Empty; // column is NOT NULL; empty = no photo
+        }
+        // else: keep. PhotoPath is not touched.
+
+        // Copy the form values onto the loaded entity. PatientId and CreatedAt are never changed.
+        patient.FirstName = model.FirstName.Trim();
+        patient.MiddleName = model.MiddleName?.Trim() ?? string.Empty;
+        patient.LastName = model.LastName.Trim();
+        patient.DateOfBirth = model.DateOfBirth!.Value;
+        patient.Gender = model.Gender;
+        patient.PhoneNumbers = model.PhoneNumbers.Trim();
+        patient.Email = email;
+        patient.Address = model.Address.Trim();
+
+        try
+        {
+            await _db.SaveChangesAsync(); // UPDATE ... WHERE PatientId = @id
+        }
+        catch (DbUpdateException)
+        {
+            // Not saved: remove the new file we just wrote, the old photo is still on disk and in the database.
+            _photos.Delete(newPhotoPath);
+
+            ModelState.AddModelError(string.Empty, "The patient could not be updated. Please check the details and try again.");
+            return View(model);
+        }
+
+        // The update is saved, so the old file is no longer referenced: delete it.
+        if (!string.Equals(oldPhotoPath, patient.PhotoPath, StringComparison.Ordinal))
+        {
+            _photos.Delete(oldPhotoPath);
+        }
+
+        TempData["Success"] = $"Patient #{patient.PatientId} ({patient.FirstName} {patient.LastName}) was updated.";
+        return RedirectToAction(nameof(Index), new { page = model.Page });
+    }
+
+    // POST /Patients/Delete: the confirmation is a modal on the list page. POST only, never GET,
+    // so a link, a crawler or a prefetch can never delete a patient.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id, int page = 1)
+    {
+        var patient = await _db.Patients.FirstOrDefaultAsync(p => p.PatientId == id);
+        if (patient is null)
+        {
+            TempData["Error"] = $"Patient #{id} was not found. It may already have been deleted.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        // Remember what we need after the row is gone.
+        var photoPath = patient.PhotoPath;
+        var displayName = $"{patient.FirstName} {patient.LastName}";
+
+        _db.Patients.Remove(patient);
+
+        try
+        {
+            await _db.SaveChangesAsync(); // DELETE ... WHERE PatientId = @id
+        }
+        catch (DbUpdateException)
+        {
+            // In Phase 2, a restrict rule on visits/files would land here if the patient still has records.
+            TempData["Error"] = $"Patient #{id} ({displayName}) could not be deleted. They may still have linked records.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        // Only after the row is really gone, delete the photo file (no orphan files, no missing photos).
+        _photos.Delete(photoPath);
+
+        TempData["Success"] = $"Patient #{id} ({displayName}) was deleted.";
+
+        // Index clamps the page number, so deleting the last row of the last page lands on the new last page.
+        return RedirectToAction(nameof(Index), new { page });
+    }
 }

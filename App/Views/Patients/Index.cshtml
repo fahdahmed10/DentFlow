@@ -26,6 +26,15 @@
     </div>
 }
 
+@* Error message set by Edit/Delete (e.g. patient not found, delete blocked). *@
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 @if (Model.TotalPatients == 0)
 {
     <div class="alert alert-info">No patients are registered yet. Use "+ Register patient" to add the first one.</div>
@@ -67,11 +76,14 @@ else
                             <div class="text-muted small">@patient.Email</div>
                         </td>
                         <td class="text-end">
-                            @* TODO (member 5, Steps 8-9): replace these two disabled buttons with
-                               <a asp-action="Edit" asp-route-id="@patient.PatientId"> and a POST form that
-                               calls Delete with a confirmation. *@
-                            <a class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Edit</a>
-                            <a class="btn btn-sm btn-outline-danger disabled" aria-disabled="true">Delete</a>
+                            @* Edit: a normal link (GET). Delete: opens the confirmation modal below; the real
+                               deletion is a POST sent by the modal's form, never a link. *@
+                            <a asp-action="Edit" asp-route-id="@patient.PatientId" asp-route-page="@Model.Page"
+                               class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                    data-patient-id="@patient.PatientId"
+                                    data-patient-name="@patient.FullName">Delete</button>
                         </td>
                     </tr>
                 }
@@ -116,4 +128,41 @@ else
             </ul>
         </nav>
     }
+}
+
+@* ---------- Delete confirmation (one shared modal, filled in by the script below) ---------- *@
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            @* asp-action adds the anti-forgery token checked by [ValidateAntiForgeryToken] on Delete. *@
+            <form asp-action="Delete" method="post">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="deleteModalLabel">Delete patient</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-1">Delete this patient record? This cannot be undone.</p>
+                    <p class="fw-semibold mb-0" id="deleteModalName"></p>
+                    <input type="hidden" name="id" id="deleteModalId" />
+                    <input type="hidden" name="page" value="@Model.Page" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete patient</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Copy the clicked row's patient ID and name into the modal before it opens.
+        document.getElementById("deleteModal").addEventListener("show.bs.modal", function (event) {
+            var button = event.relatedTarget;
+            document.getElementById("deleteModalId").value = button.getAttribute("data-patient-id");
+            document.getElementById("deleteModalName").textContent =
+                "#" + button.getAttribute("data-patient-id") + " - " + button.getAttribute("data-patient-name");
+        });
+    </script>
 }

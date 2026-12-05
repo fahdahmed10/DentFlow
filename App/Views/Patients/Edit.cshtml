@@ -1,0 +1,147 @@
+@model App.Models.ViewModels.PatientEditViewModel
+
+@{
+    ViewData["Title"] = "Edit patient";
+
+    // Date picker maximum = today, so the browser blocks future dates. The server re-checks with [NotInFuture].
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">Edit patient #@Model.PatientId</h1>
+                <p class="text-muted mb-4">Fields marked <span class="text-danger">*</span> are required.</p>
+
+                @* enctype="multipart/form-data" is required, otherwise the browser does not send a replacement photo. *@
+                <form asp-action="Edit" asp-route-id="@Model.PatientId" method="post" enctype="multipart/form-data" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    @* Hidden fields: which patient this is, and which list page to return to. *@
+                    <input type="hidden" asp-for="PatientId" />
+                    <input type="hidden" asp-for="Page" />
+
+                    <div class="row g-3">
+                        @* ---------- Name ---------- *@
+                        <div class="col-md-4">
+                            <label asp-for="FirstName" class="form-label"></label> <span class="text-danger">*</span>
+                            <input asp-for="FirstName" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="FirstName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="MiddleName" class="form-label"></label>
+                            <input asp-for="MiddleName" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="MiddleName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="LastName" class="form-label"></label> <span class="text-danger">*</span>
+                            <input asp-for="LastName" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="LastName" class="text-danger small"></span>
+                        </div>
+
+                        @* ---------- Date of birth and gender ---------- *@
+                        <div class="col-md-6">
+                            <label asp-for="DateOfBirth" class="form-label"></label> <span class="text-danger">*</span>
+                            <input asp-for="DateOfBirth" class="form-control" max="@today"
+                                   data-msg-max="Date of birth cannot be in the future." />
+                            <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Gender" class="form-label"></label> <span class="text-danger">*</span>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                            <span asp-validation-for="Gender" class="text-danger small"></span>
+                        </div>
+
+                        @* ---------- Contact ---------- *@
+                        <div class="col-md-6">
+                            <label asp-for="PhoneNumbers" class="form-label"></label> <span class="text-danger">*</span>
+                            <input asp-for="PhoneNumbers" class="form-control" placeholder="e.g. 01012345678" />
+                            <span asp-validation-for="PhoneNumbers" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label"></label> <span class="text-danger">*</span>
+                            <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Address" class="form-label"></label> <span class="text-danger">*</span>
+                            <input asp-for="Address" class="form-control" />
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+
+                        @* ---------- Patient photo: keep, replace or remove ---------- *@
+                        <div class="col-12">
+                            <label class="form-label d-block">Patient photo</label>
+
+                            @if (Model.HasPhoto)
+                            {
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <img src="@Model.CurrentPhotoPath" alt="Current photo"
+                                         class="rounded border" style="width:96px;height:96px;object-fit:cover;" />
+                                    <div class="form-check">
+                                        <input asp-for="RemovePhoto" class="form-check-input" />
+                                        <label asp-for="RemovePhoto" class="form-check-label"></label>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mb-2">No photo on file.</div>
+                            }
+
+                            <input asp-for="Photo" type="file" class="form-control"
+                                   accept="image/jpeg,image/png,image/webp" />
+                            <div class="form-text">
+                                @(Model.HasPhoto ? "Leave empty to keep the current photo, or choose a new one to replace it. " : "Optional. ")JPG, PNG or WebP, up to 2 MB.
+                            </div>
+                            <span asp-validation-for="Photo" class="text-danger small" id="photo-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                        <a asp-action="Index" asp-route-page="@Model.Page" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    @* Quick feedback before upload. Only a convenience: the server (PhotoStorage) re-checks everything. *@
+    <script>
+        (function () {
+            var input = document.getElementById("Photo");
+            var message = document.getElementById("photo-error");
+            if (!input || !message) { return; }
+
+            input.addEventListener("change", function () {
+                message.textContent = "";
+                var file = input.files[0];
+                if (!file) { return; }
+
+                var allowed = ["image/jpeg", "image/png", "image/webp"];
+                if (allowed.indexOf(file.type) === -1) {
+                    message.textContent = "The photo must be a JPG, PNG or WebP image.";
+                    input.value = "";
+                } else if (file.size > 2 * 1024 * 1024) {
+                    message.textContent = "The photo must be 2 MB or smaller.";
+                    input.value = "";
+                }
+            });
+        })();
+    </script>
+}
