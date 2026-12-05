@@ -24,9 +24,45 @@ public class PatientsController : Controller
         _photos = photos;
     }
 
-    public IActionResult Index()
+       // GET /Patients?page=2: show one page of the patients table.
+    public async Task<IActionResult> Index(int page = 1)
     {
-        return View();
+        const int pageSize = 10;
+
+        var totalPatients = await _db.Patients.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalPatients / (double)pageSize));
+
+        // A user can type any number in the URL (?page=-5 or ?page=999): keep it inside 1..totalPages.
+        page = Math.Clamp(page, 1, totalPages);
+
+        // Skip + Take = pagination. Page 3 with size 10 means: skip the first 20 rows, take the next 10.
+        // EF Core turns this into SQL (ORDER BY ... OFFSET 20 LIMIT 10), so only 10 rows leave the database.
+        var patients = await _db.Patients
+            .AsNoTracking()                          // read-only list, no need for EF change tracking
+            .OrderByDescending(p => p.PatientId)     // newest first: a just-registered patient shows on page 1
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new PatientListItem
+            {
+                PatientId = p.PatientId,
+                FirstName = p.FirstName,
+                MiddleName = p.MiddleName,
+                LastName = p.LastName,
+                DateOfBirth = p.DateOfBirth,
+                PhoneNumbers = p.PhoneNumbers,
+                Email = p.Email,
+                PhotoPath = p.PhotoPath
+            })
+            .ToListAsync();                          // the query only runs here
+
+        return View(new PatientListViewModel
+        {
+            Patients = patients,
+            Page = page,
+            PageSize = pageSize,
+            TotalPatients = totalPatients,
+            TotalPages = totalPages
+        });
     }
 
     // GET /Patients/Create: show the empty "Register patient" form.
