@@ -1,5 +1,15 @@
+@model App.Models.ViewModels.PatientListViewModel
+
 @{
     ViewData["Title"] = "Patients";
+
+    // Page-number links: the current page and up to 2 pages on each side of it.
+    var firstPage = Math.Max(1, Model.Page - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.Page + 2);
+
+    // "Showing 11-20 of 35 patients"
+    var shownFrom = (Model.Page - 1) * Model.PageSize + 1;
+    var shownTo = Math.Min(Model.Page * Model.PageSize, Model.TotalPatients);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -16,4 +26,94 @@
     </div>
 }
 
-<p>Patient list will appear here.</p>
+@if (Model.TotalPatients == 0)
+{
+    <div class="alert alert-info">No patients are registered yet. Use "+ Register patient" to add the first one.</div>
+}
+else
+{
+    @* table-responsive: on a small screen the table scrolls sideways instead of breaking the page *@
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Photo</th>
+                    <th scope="col">ID</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Date of birth</th>
+                    <th scope="col">Contact</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var patient in Model.Patients)
+                {
+                    <tr>
+                        <td>
+                            @if (patient.HasPhoto)
+                            {
+                                <img src="@patient.PhotoPath" alt="Photo of @patient.FullName" class="patient-thumb" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="patient-thumb patient-thumb-empty" aria-hidden="true">@(patient.FirstName.Length > 0 ? patient.FirstName.Substring(0, 1).ToUpper() : "?")</div>
+                            }
+                        </td>
+                        <td>@patient.PatientId</td>
+                        <td>@patient.FullName</td>
+                        <td>@patient.DateOfBirth.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <div>@patient.PhoneNumbers</div>
+                            <div class="text-muted small">@patient.Email</div>
+                        </td>
+                        <td class="text-end">
+                            @* TODO (member 5, Steps 8-9): replace these two disabled buttons with
+                               <a asp-action="Edit" asp-route-id="@patient.PatientId"> and a POST form that
+                               calls Delete with a confirmation. *@
+                            <a class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Edit</a>
+                            <a class="btn btn-sm btn-outline-danger disabled" aria-disabled="true">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted small">Showing @shownFrom-@shownTo of @Model.TotalPatients patients</p>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Patients pages">
+            <ul class="pagination justify-content-center">
+                @if (Model.HasPrevious)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)">Previous</a>
+                    </li>
+                }
+                else
+                {
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                }
+
+                @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+                {
+                    <li class="page-item @(pageNumber == Model.Page ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@pageNumber">@pageNumber</a>
+                    </li>
+                }
+
+                @if (Model.HasNext)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)">Next</a>
+                    </li>
+                }
+                else
+                {
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                }
+            </ul>
+        </nav>
+    }
+}
