@@ -2,5 +2,18 @@
     ViewData["Title"] = "Patients";
 }
 
-<h1>Patients</h1>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Patients</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Register patient</a>
+</div>
+
+@* Success message set by PatientsController.Create after a patient is saved (TempData lasts one redirect). *@
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <p>Patient list will appear here.</p>
