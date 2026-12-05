@@ -1,3 +1,5 @@
 bin/
 obj/
 .env
+# Patient photos uploaded at runtime (never commit these)
+wwwroot/uploads/

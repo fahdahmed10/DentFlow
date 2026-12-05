@@ -1,7 +1,9 @@
 using App.Data;
 using App.Models.Entities;
+using App.Services;
 using DotNetEnv;
 using Microsoft.AspNetCore.Identity;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +12,7 @@ Env.Load(Path.Combine(builder.Environment.ContentRootPath, ".env"));
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>();
+builder.Services.AddScoped<IPhotoStorage, PhotoStorage>(); //this means one photo storages is created per web request
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -40,6 +43,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// MapStaticAssets() below only knows files that existed at build time. Photos are uploaded while
+// the app is running, so UseStaticFiles() is needed for them to be served (and to survive a refresh).
+app.UseStaticFiles();
+
 app.UseRouting();
 app.UseAuthentication();
 

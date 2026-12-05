@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using App.Models.Validation;
+using Microsoft.AspNetCore.Http;
+
 
 namespace App.Models.ViewModels;
 
@@ -55,6 +57,9 @@ public class PatientCreateViewModel
     public string Address { get; set; } = string.Empty;
 
     // Patient photo: owned by member 4 (Step 6). Once agreed, add:
-    // [Display(Name = "Patient photo")]
-    // public IFormFile? Photo { get; set; }
+    // Not a database column: the controller validates the file,
+    // saves it to wwwroot/uploads/patients and stores only its path in Patient.PhotoPath.
+    // The "?" matters: without it a missing file would count as an error automatically.
+    [Display(Name = "Patient photo")]
+    public IFormFile? Photo { get; set; }
 }
