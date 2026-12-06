@@ -15,15 +15,18 @@ public class PatientCreateViewModel
 {
     [Required(ErrorMessage = "First name is required.")]
     [StringLength(100, ErrorMessage = "First name cannot be longer than 100 characters.")]
+    [RegularExpression(PatientRules.NamePattern, ErrorMessage = "First name can contain only letters (spaces, apostrophes and hyphens between words are allowed).")]
     [Display(Name = "First name")]
     public string FirstName { get; set; } = string.Empty;
 
     [StringLength(100, ErrorMessage = "Middle name cannot be longer than 100 characters.")]
+    [RegularExpression(PatientRules.NamePattern, ErrorMessage = "Middle name can contain only letters (spaces, apostrophes and hyphens between words are allowed).")]
     [Display(Name = "Middle name")]
     public string? MiddleName { get; set; }
 
     [Required(ErrorMessage = "Last name is required.")]
     [StringLength(100, ErrorMessage = "Last name cannot be longer than 100 characters.")]
+    [RegularExpression(PatientRules.NamePattern, ErrorMessage = "Last name can contain only letters (spaces, apostrophes and hyphens between words are allowed).")]
     [Display(Name = "Last name")]
     public string LastName { get; set; } = string.Empty;
 
@@ -40,13 +43,13 @@ public class PatientCreateViewModel
     public string Gender { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Phone number is required.")]
-    [Phone(ErrorMessage = "Please enter a valid phone number.")]
+    [RegularExpression(PatientRules.PhonePattern, ErrorMessage = PatientRules.PhoneMessage)]
     [StringLength(50, ErrorMessage = "Phone number cannot be longer than 50 characters.")]
     [Display(Name = "Phone number")]
     public string PhoneNumbers { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Email is required.")]
-    [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+    [RegularExpression(PatientRules.EmailPattern, ErrorMessage = PatientRules.EmailMessage)]
     [StringLength(100, ErrorMessage = "Email cannot be longer than 100 characters.")]
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
