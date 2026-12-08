@@ -1,8 +1,30 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row justify-content-center py-5">
+    <div class="col-lg-8">
+        <div class="card shadow-sm text-center">
+            <div class="card-body p-5">
+                <p class="text-primary fw-semibold mb-2">DENTAL CLINIC</p>
+                <h1 class="display-5 fw-semibold mb-3">Welcome to the Dental Clinic</h1>
+                <p class="lead text-muted mb-4">
+                    A simple system for managing patient information and clinic records.
+                </p>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Patients" asp-action="Index" class="btn btn-primary">
+                        View patients
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-primary">
+                        Staff login
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
 </div>
