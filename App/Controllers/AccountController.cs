@@ -1,22 +1,26 @@
-using App.Models.Entities;
+using System.Security.Claims;
+using App.Data;
 using App.Models.ViewModels;
+using App.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace App.Controllers;
 
 public class AccountController : Controller
 {
-    private readonly SignInManager<ApplicationUser> _signInManager;
-    private readonly UserManager<ApplicationUser> _userManager;
+    // After this many wrong passwords in a row, the account is locked for LockoutDuration.
+    private const int MaxFailedLogins = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
 
-    public AccountController(
-        SignInManager<ApplicationUser> signInManager,
-        UserManager<ApplicationUser> userManager)
+    private readonly ApplicationDbContext _db;
+
+    public AccountController(ApplicationDbContext db)
     {
-        _signInManager = signInManager;
-        _userManager = userManager;
+        _db = db;
     }
 
     [AllowAnonymous]
@@ -35,32 +39,58 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var user = await _userManager.FindByEmailAsync(model.Email);
+        // Emails are stored in lower case, so "Reception@Clinic.test" finds the same user.
+        var email = model.Email.Trim().ToLowerInvariant();
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        // Same message for "no such user", "inactive" and "wrong password": do not reveal which emails exist.
         if (user is null || !user.IsActive)
         {
             ModelState.AddModelError(string.Empty, "Invalid email or password.");
             return View(model);
         }
 
-        var result = await _signInManager.PasswordSignInAsync(
-            user.UserName!,
-            model.Password,
-            model.RememberMe,
-            lockoutOnFailure: true);
-
-        if (result.Succeeded)
-        {
-            return RedirectToLocal(model.ReturnUrl);
-        }
-
-        if (result.IsLockedOut)
+        if (user.LockoutEnd > DateTimeOffset.UtcNow)
         {
             ModelState.AddModelError(string.Empty, "Your account is temporarily locked. Please try again later.");
             return View(model);
         }
 
-        ModelState.AddModelError(string.Empty, "Invalid email or password.");
-        return View(model);
+        if (!PasswordHasher.Verify(model.Password, user.PasswordHash))
+        {
+            user.FailedLoginCount++;
+            if (user.FailedLoginCount >= MaxFailedLogins)
+            {
+                user.FailedLoginCount = 0;
+                user.LockoutEnd = DateTimeOffset.UtcNow.Add(LockoutDuration);
+            }
+            await _db.SaveChangesAsync();
+
+            ModelState.AddModelError(string.Empty, user.LockoutEnd > DateTimeOffset.UtcNow
+                ? "Your account is temporarily locked. Please try again later."
+                : "Invalid email or password.");
+            return View(model);
+        }
+
+        // Correct password: clear the failure counter and issue the authentication cookie.
+        user.FailedLoginCount = 0;
+        user.LockoutEnd = null;
+        await _db.SaveChangesAsync();
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id),
+            new(ClaimTypes.Name, user.Email) // shown in the navigation bar as User.Identity.Name
+        };
+        var principal = new ClaimsPrincipal(
+            new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            new AuthenticationProperties { IsPersistent = model.RememberMe });
+
+        return RedirectToLocal(model.ReturnUrl);
     }
 
     [HttpPost]
@@ -68,7 +98,7 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await _signInManager.SignOutAsync();
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction(nameof(Login));
     }
 
@@ -78,10 +108,11 @@ public class AccountController : Controller
         return View();
     }
 
+    // Only redirect to URLs inside this site, so a crafted ?returnUrl=https://evil.example cannot bounce users away.
     private IActionResult RedirectToLocal(string? returnUrl)
     {
         return Url.IsLocalUrl(returnUrl)
             ? Redirect(returnUrl!)
-            : RedirectToAction("Index", "Home")!;
+            : RedirectToAction("Index", "Home");
     }
 }

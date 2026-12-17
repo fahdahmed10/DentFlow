@@ -1,14 +1,14 @@
 using App.Models.Entities;
 using DotNetEnv;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace App.Data;
 
-public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+public class ApplicationDbContext : DbContext
 {
-  
+
     public DbSet<Patient> Patients => Set<Patient>();
+    public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -25,7 +25,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-    { 
+    {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }

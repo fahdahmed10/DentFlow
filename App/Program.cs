@@ -1,8 +1,7 @@
 using App.Data;
-using App.Models.Entities;
 using App.Services;
 using DotNetEnv;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,17 +13,9 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>();
 builder.Services.AddScoped<IPhotoStorage, PhotoStorage>(); //this means one photo storages is created per web request
 
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-{
-    options.Password.RequiredLength = 8;
-    options.User.RequireUniqueEmail = true;
-    options.Lockout.AllowedForNewUsers = true;
-    options.Lockout.MaxFailedAccessAttempts = 5;
-})
-    .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddDefaultTokenProviders();
-
-builder.Services.ConfigureApplicationCookie(options =>
+// Cookie authentication: AccountController signs users in/out; [Authorize] sends anonymous users to LoginPath.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
@@ -80,12 +71,12 @@ using (var scope = app.Services.CreateScope())
 {
     try
     {
-        await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+        await UserSeeder.SeedAsync(scope.ServiceProvider);
     }
     catch (Exception exception)
     {
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-        logger.LogError(exception, "Identity seeding failed.");
+        logger.LogError(exception, "User seeding failed.");
     }
 }
 
