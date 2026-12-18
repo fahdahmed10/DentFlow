@@ -73,8 +73,18 @@ namespace App.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ApplicationUserId1")
+                        .HasColumnType("text");
+
                     b.Property<DateOnly>("CreatedAt")
                         .HasColumnType("date");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateOnly>("DateOfBirth")
                         .HasColumnType("date");
@@ -114,12 +124,61 @@ namespace App.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateOnly>("UpdatedAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("UpdatedById")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("PatientId");
+
+                    b.HasIndex("ApplicationUserId");
+
+                    b.HasIndex("ApplicationUserId1");
+
+                    b.HasIndex("CreatedById");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("UpdatedById");
+
                     b.ToTable("Patients");
+                });
+
+            modelBuilder.Entity("App.Models.Entities.Patient", b =>
+                {
+                    b.HasOne("App.Models.Entities.ApplicationUser", null)
+                        .WithMany("CreatedPatients")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("App.Models.Entities.ApplicationUser", null)
+                        .WithMany("UpdatedPatients")
+                        .HasForeignKey("ApplicationUserId1");
+
+                    b.HasOne("App.Models.Entities.ApplicationUser", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("App.Models.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("App.Models.Entities.ApplicationUser", b =>
+                {
+                    b.Navigation("CreatedPatients");
+
+                    b.Navigation("UpdatedPatients");
                 });
 #pragma warning restore 612, 618
         }

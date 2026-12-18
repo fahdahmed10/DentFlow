@@ -14,11 +14,11 @@ public class Patient
     public string PhotoPath { get; set; } = string.Empty;
     public DateOnly CreatedAt { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
     
-    public int CreatedById { get; set; }  // Foreign key to ApplicationUser
+    public string CreatedById { get; set; } = string.Empty;  // Foreign key to ApplicationUser
 
     public ApplicationUser CreatedBy { get; set; } = null!;  // Navigation property to ApplicationUser
 
     public DateOnly UpdatedAt { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
-    public int UpdatedById { get; set; }  // Foreign key to ApplicationUser
+    public string? UpdatedById { get; set; }  // Foreign key to ApplicationUser
     public ApplicationUser UpdatedBy { get; set; } = null!;  // Navigation property to ApplicationUser
 }
