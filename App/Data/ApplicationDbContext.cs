@@ -9,7 +9,7 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
-
+    public DbSet<Role> Roles => Set<Role>();
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
