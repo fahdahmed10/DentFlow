@@ -41,7 +41,9 @@ public class AccountController : Controller
 
         // Emails are stored in lower case, so "Reception@Clinic.test" finds the same user.
         var email = model.Email.Trim().ToLowerInvariant();
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+        var user = await _db.Users
+            .Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.Email == email);
 
         // Same message for "no such user", "inactive" and "wrong password": do not reveal which emails exist.
         if (user is null || !user.IsActive)
@@ -80,7 +82,8 @@ public class AccountController : Controller
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id),
-            new(ClaimTypes.Name, user.Email) // shown in the navigation bar as User.Identity.Name
+            new(ClaimTypes.Name, user.Email), // shown in the navigation bar as User.Identity.Name
+            new(ClaimTypes.Role, user.Role.Name)
         };
         var principal = new ClaimsPrincipal(
             new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
