@@ -173,6 +173,54 @@ namespace App.Migrations
                     b.ToTable("ClinicalVisits", (string)null);
                 });
 
+            modelBuilder.Entity("App.Models.Entities.DepartmentDocument", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DocumentId"));
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UploadedById")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int?>("VisitId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("UploadedById");
+
+                    b.HasIndex("VisitId");
+
+                    b.ToTable("DepartmentDocuments", (string)null);
+                });
+
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
                 {
                     b.Property<int>("DoctorId")
@@ -392,6 +440,32 @@ namespace App.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("App.Models.Entities.DepartmentDocument", b =>
+                {
+                    b.HasOne("App.Models.Entities.Patient", "Patient")
+                        .WithMany("DepartmentDocuments")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("App.Models.Entities.ApplicationUser", "UploadedBy")
+                        .WithMany("UploadedDocuments")
+                        .HasForeignKey("UploadedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("App.Models.Entities.ClinicalVisit", "Visit")
+                        .WithMany("Documents")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UploadedBy");
+
+                    b.Navigation("Visit");
+                });
+
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
                 {
                     b.HasOne("App.Models.Entities.ApplicationUser", "User")
@@ -435,6 +509,13 @@ namespace App.Migrations
                     b.Navigation("PatientProfiles");
 
                     b.Navigation("UpdatedPatients");
+
+                    b.Navigation("UploadedDocuments");
+                });
+
+            modelBuilder.Entity("App.Models.Entities.ClinicalVisit", b =>
+                {
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
@@ -449,6 +530,8 @@ namespace App.Migrations
                     b.Navigation("Appointments");
 
                     b.Navigation("ClinicalVisits");
+
+                    b.Navigation("DepartmentDocuments");
                 });
 
             modelBuilder.Entity("App.Models.Entities.Role", b =>

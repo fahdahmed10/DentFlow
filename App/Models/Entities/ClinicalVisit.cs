@@ -18,4 +18,7 @@ public class ClinicalVisit
     public string? ClinicalNotes { get; set; }
 
     public DateTime VisitDate { get; set; }
+
+    public ICollection<DepartmentDocument> Documents { get; set; } = new List<DepartmentDocument>();
+
 }

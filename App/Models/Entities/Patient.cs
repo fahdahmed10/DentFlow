@@ -27,6 +27,8 @@ public class Patient
 
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 
+    public ICollection<DepartmentDocument> DepartmentDocuments { get; set; } = new List<DepartmentDocument>();
+
     public ICollection<ClinicalVisit> ClinicalVisits { get; set; } = new List<ClinicalVisit>();
     
 }

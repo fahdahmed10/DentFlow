@@ -18,4 +18,6 @@ public class ApplicationUser
     public ICollection<Patient> CreatedPatients { get; set; } = new List<Patient>();
     public ICollection<Patient> UpdatedPatients { get; set; } = new List<Patient>();
     public ICollection<Patient> PatientProfiles { get; set; } = new List<Patient>();
+
+    public ICollection<DepartmentDocument> UploadedDocuments { get; set; } = new List<DepartmentDocument>();
 }
