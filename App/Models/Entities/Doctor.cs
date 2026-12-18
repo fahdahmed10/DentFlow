@@ -13,4 +13,6 @@ public class Doctor
     public string? ExternalCalendarId { get; set; }
 
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
+
+    public ICollection<ClinicalVisit> ClinicalVisits { get; set; } = new List<ClinicalVisit>();
 }
