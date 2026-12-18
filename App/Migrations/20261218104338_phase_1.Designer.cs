@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace App.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261217215444_replace_identity_with_custom_users")]
-    partial class replace_identity_with_custom_users
+    [Migration("20261218104338_phase_1")]
+    partial class phase_1
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
