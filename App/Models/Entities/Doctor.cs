@@ -11,4 +11,6 @@ public class Doctor
     public string LicenseNumber { get; set; } = string.Empty;
     public string? Bio { get; set; }
     public string? ExternalCalendarId { get; set; }
+
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

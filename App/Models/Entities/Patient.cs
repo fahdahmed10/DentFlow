@@ -24,4 +24,6 @@ public class Patient
     // Optional link to patient portal account (Phase 2)
     public string? UserId { get; set; }
     public ApplicationUser? User { get; set; }
+
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

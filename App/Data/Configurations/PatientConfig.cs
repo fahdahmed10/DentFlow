@@ -49,5 +49,7 @@ public class PatientConfig : IEntityTypeConfiguration<Patient>
                .WithMany(u => u.PatientProfiles)
                .HasForeignKey(p => p.UserId)
                .OnDelete(DeleteBehavior.SetNull);
+               
+   
     }
 }

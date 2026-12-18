@@ -39,5 +39,7 @@ public class DoctorConfig : IEntityTypeConfiguration<Doctor>
                .WithOne()
                .HasForeignKey<Doctor>(d => d.UserId)
                .OnDelete(DeleteBehavior.Restrict);
+
+     
     }
 }
