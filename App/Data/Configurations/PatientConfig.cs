@@ -23,5 +23,19 @@ public class PatientConfig : IEntityTypeConfiguration<Patient>
         builder.Property(p => p.Address).HasMaxLength(200);
         builder.Property(p => p.PhotoPath).HasMaxLength(200);
         builder.Property(p => p.CreatedAt).IsRequired();
+
+        builder.Property(p => p.UpdatedAt).IsRequired();
+        builder.Property(p => p.UpdatedById).IsRequired();
+        builder.Property(p => p.CreatedById).IsRequired();
+
+        // Configure the relationships
+        builder.HasOne(p => p.CreatedBy)
+               .WithMany()
+               .HasForeignKey(p => p.CreatedById)
+               .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(p => p.UpdatedBy)
+               .WithMany()
+               .HasForeignKey(p => p.UpdatedById)
+               .OnDelete(DeleteBehavior.Restrict);
     }
 }

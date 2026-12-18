@@ -13,4 +13,9 @@ public class ApplicationUser
     // Brute-force protection: after too many wrong passwords the account is locked for a few minutes.
     public int FailedLoginCount { get; set; }
     public DateTimeOffset? LockoutEnd { get; set; }
+
+    public ICollection<Patient> CreatedPatients { get; set; } = new List<Patient>();
+
+    public ICollection<Patient> UpdatedPatients { get; set; } = new List<Patient>();
+
 }

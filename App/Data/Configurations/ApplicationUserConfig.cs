@@ -17,5 +17,16 @@ public class ApplicationUserConfig : IEntityTypeConfiguration<ApplicationUser>
         builder.Property(u => u.FullName).IsRequired();
         builder.Property(u => u.PasswordHash).IsRequired();
         builder.Property(u => u.CreatedAt).IsRequired();
+
+        builder.HasMany(u => u.CreatedPatients)
+               .WithOne(p => p.CreatedBy)
+               .HasForeignKey(p => p.CreatedById)
+               .OnDelete(DeleteBehavior.Restrict);  
+
+        builder.HasMany(u => u.UpdatedPatients)
+               .WithOne(p => p.UpdatedBy)
+               .HasForeignKey(p => p.UpdatedById)
+               .OnDelete(DeleteBehavior.Restrict);
+
     }
 }
