@@ -25,5 +25,32 @@ public class RoleConfig : IEntityTypeConfiguration<Role>
                .WithOne(u => u.Role)
                .HasForeignKey(u => u.RoleId)
                .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasData(
+            new Role
+            {
+                RoleId = 1,
+                Name = "Admin",
+                Description = "Full clinic system access, user and role management, and configuration oversight"
+            },
+            new Role
+            {
+                RoleId = 2,
+                Name = "Doctor",
+                Description = "Clinical care access for managing appointments, clinical visits, and patient records"
+            },
+            new Role
+            {
+                RoleId = 3,
+                Name = "Receptionist",
+                Description = "Front-desk operations including patient registration, scheduling, and contact inquiries"
+            },
+            new Role
+            {
+                RoleId = 4,
+                Name = "Patient",
+                Description = "Patient portal access to view personal profile, appointments, and documents"
+            }
+        );
     }
 }
