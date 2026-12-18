@@ -118,6 +118,61 @@ namespace App.Migrations
                     b.ToTable("Appointments", (string)null);
                 });
 
+            modelBuilder.Entity("App.Models.Entities.ClinicalVisit", b =>
+                {
+                    b.Property<int>("VisitId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("VisitId"));
+
+                    b.Property<int?>("AppointmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClinicalNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DoctorId1")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PatientId1")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("VisitDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("VisitId");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("DoctorId1");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
+
+                    b.ToTable("ClinicalVisits", (string)null);
+                });
+
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
                 {
                     b.Property<int>("DoctorId")
@@ -303,6 +358,40 @@ namespace App.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("App.Models.Entities.ClinicalVisit", b =>
+                {
+                    b.HasOne("App.Models.Entities.Appointment", "Appointment")
+                        .WithOne()
+                        .HasForeignKey("App.Models.Entities.ClinicalVisit", "AppointmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("App.Models.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("App.Models.Entities.Doctor", null)
+                        .WithMany("ClinicalVisits")
+                        .HasForeignKey("DoctorId1");
+
+                    b.HasOne("App.Models.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("App.Models.Entities.Patient", null)
+                        .WithMany("ClinicalVisits")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
                 {
                     b.HasOne("App.Models.Entities.ApplicationUser", "User")
@@ -351,11 +440,15 @@ namespace App.Migrations
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("ClinicalVisits");
                 });
 
             modelBuilder.Entity("App.Models.Entities.Patient", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("ClinicalVisits");
                 });
 
             modelBuilder.Entity("App.Models.Entities.Role", b =>
