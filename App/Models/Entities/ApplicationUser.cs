@@ -20,4 +20,6 @@ public class ApplicationUser
     public ICollection<Patient> PatientProfiles { get; set; } = new List<Patient>();
 
     public ICollection<DepartmentDocument> UploadedDocuments { get; set; } = new List<DepartmentDocument>();
+    public ICollection<ContactInquiry> HandledInquiries { get; set; } = new List<ContactInquiry>();
+    
 }

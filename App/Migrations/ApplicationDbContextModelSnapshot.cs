@@ -173,6 +173,72 @@ namespace App.Migrations
                     b.ToTable("ClinicalVisits", (string)null);
                 });
 
+            modelBuilder.Entity("App.Models.Entities.ContactInquiry", b =>
+                {
+                    b.Property<int>("InquiryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("InquiryId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HandledByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("SenderEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("SenderFname")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SenderLname")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SenderMname")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SenderPhone")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("InquiryId");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("HandledByUserId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("ContactInquiries", (string)null);
+                });
+
             modelBuilder.Entity("App.Models.Entities.DepartmentDocument", b =>
                 {
                     b.Property<int>("DocumentId")
@@ -440,6 +506,16 @@ namespace App.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("App.Models.Entities.ContactInquiry", b =>
+                {
+                    b.HasOne("App.Models.Entities.ApplicationUser", "HandledBy")
+                        .WithMany("HandledInquiries")
+                        .HasForeignKey("HandledByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("HandledBy");
+                });
+
             modelBuilder.Entity("App.Models.Entities.DepartmentDocument", b =>
                 {
                     b.HasOne("App.Models.Entities.Patient", "Patient")
@@ -505,6 +581,8 @@ namespace App.Migrations
             modelBuilder.Entity("App.Models.Entities.ApplicationUser", b =>
                 {
                     b.Navigation("CreatedPatients");
+
+                    b.Navigation("HandledInquiries");
 
                     b.Navigation("PatientProfiles");
 
