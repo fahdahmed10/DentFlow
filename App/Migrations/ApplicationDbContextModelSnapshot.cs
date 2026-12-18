@@ -440,6 +440,32 @@ namespace App.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = 1,
+                            Description = "Full clinic system access, user and role management, and configuration oversight",
+                            Name = "Admin"
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            Description = "Clinical care access for managing appointments, clinical visits, and patient records",
+                            Name = "Doctor"
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            Description = "Front-desk operations including patient registration, scheduling, and contact inquiries",
+                            Name = "Receptionist"
+                        },
+                        new
+                        {
+                            RoleId = 4,
+                            Description = "Patient portal access to view personal profile, appointments, and documents",
+                            Name = "Patient"
+                        });
                 });
 
             modelBuilder.Entity("App.Models.Entities.ApplicationUser", b =>
