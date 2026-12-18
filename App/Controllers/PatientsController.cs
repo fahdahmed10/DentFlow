@@ -1,4 +1,5 @@
 using App.Data;
+using App.Models;
 using App.Models.Entities;
 using App.Models.ViewModels;
 using App.Services;
@@ -8,10 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace App.Controllers;
 
-[Authorize]
+[Authorize(Roles = RoleNames.PatientViewers)]
 public class PatientsController : Controller
 {
     // Class-level [Authorize]: every action in this controller requires login. Do not remove it.
+    // Role rules: class level = who may enter; action level = narrower rule. Both must pass.
 
     private readonly ApplicationDbContext _db;
     private readonly IPhotoStorage _photos;
@@ -66,6 +68,7 @@ public class PatientsController : Controller
     }
 
     // GET /Patients/Create: show the empty "Register patient" form.
+    [Authorize(Roles = RoleNames.PatientEditors)]
     [HttpGet]
     public IActionResult Create()
     {
@@ -73,6 +76,7 @@ public class PatientsController : Controller
     }
 
     // POST /Patients/Create: validate the form, save the patient, then redirect to the list.
+    [Authorize(Roles = RoleNames.PatientEditors)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(PatientCreateViewModel model)
@@ -153,6 +157,7 @@ public class PatientsController : Controller
     // =====================================================================
 
     // GET /Patients/Edit/5?page=2: show the form pre-filled with the patient's current data.
+    [Authorize(Roles = RoleNames.PatientEditors)]
     [HttpGet]
     public async Task<IActionResult> Edit(int id, int page = 1)
     {
@@ -185,6 +190,7 @@ public class PatientsController : Controller
     }
 
     // POST /Patients/Edit/5: validate again, update the row, handle the photo, redirect to the list.
+    [Authorize(Roles = RoleNames.PatientEditors)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, PatientEditViewModel model)
@@ -278,6 +284,7 @@ public class PatientsController : Controller
 
     // POST /Patients/Delete: the confirmation is a modal on the list page. POST only, never GET,
     // so a link, a crawler or a prefetch can never delete a patient.
+    [Authorize(Roles = RoleNames.PatientDeleters)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, int page = 1)
