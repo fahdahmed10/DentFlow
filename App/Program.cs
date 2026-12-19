@@ -13,6 +13,7 @@ Env.Load(Path.Combine(builder.Environment.ContentRootPath, ".env"));
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>();
 builder.Services.AddScoped<IPhotoStorage, PhotoStorage>(); //this means one photo storages is created per web request
+builder.Services.AddScoped<IPatientAccess, PatientAccess>();
 
 // Cookie authentication: AccountController signs users in/out; [Authorize] sends anonymous users to LoginPath.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

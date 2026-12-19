@@ -100,7 +100,7 @@ public class AccountController : Controller
             principal,
             new AuthenticationProperties { IsPersistent = model.RememberMe });
 
-        return RedirectToLocal(model.ReturnUrl);
+        return RedirectToLocal(model.ReturnUrl, user.Role.Name);
     }
 
     [AllowAnonymous]
@@ -214,10 +214,15 @@ public class AccountController : Controller
     }
 
     // Only redirect to URLs inside this site, so a crafted ?returnUrl=https://evil.example cannot bounce users away.
-    private IActionResult RedirectToLocal(string? returnUrl)
+    private IActionResult RedirectToLocal(string? returnUrl, string roleName)
     {
-        return Url.IsLocalUrl(returnUrl)
-            ? Redirect(returnUrl!)
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl!);
+        }
+
+        return roleName == RoleNames.Patient
+            ? RedirectToAction("Index", "Profile")
             : RedirectToAction("Index", "Home");
     }
 }
