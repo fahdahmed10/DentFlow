@@ -50,12 +50,28 @@ public class AccountController : Controller
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Email == email);
 
-        // Same message for "no such user", "inactive" and "wrong password": do not reveal which emails exist.
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
-            // Spend password-hash time for unknown or inactive accounts to reduce timing differences.
+            // Spend password-hash time for unknown accounts to reduce timing differences.
             _ = PasswordHasher.Verify(model.Password, DummyHash);
             ModelState.AddModelError(string.Empty, "Invalid email or password.");
+            return View(model);
+        }
+
+        if (!user.IsActive)
+        {
+            if (!PasswordHasher.Verify(model.Password, user.PasswordHash))
+            {
+                ModelState.AddModelError(string.Empty, "Invalid email or password.");
+                return View(model);
+            }
+
+            // Show account state only after the password is proven, so strangers cannot enumerate accounts.
+            ModelState.AddModelError(
+                string.Empty,
+                user.IsPending
+                    ? "Your account is waiting for administrator approval. You will be able to sign in once it is approved."
+                    : "Your account has been deactivated. Please contact the clinic.");
             return View(model);
         }
 
