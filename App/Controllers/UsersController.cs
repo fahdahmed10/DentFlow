@@ -1,0 +1,217 @@
+using App.Data;
+using App.Models;
+using App.Models.Entities;
+using App.Models.ViewModels;
+using App.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace App.Controllers;
+
+[Authorize(Roles = RoleNames.Admin)]
+public class UsersController : Controller
+{
+    private readonly ApplicationDbContext _db;
+    private readonly ILogger<UsersController> _logger;
+
+    public UsersController(ApplicationDbContext db, ILogger<UsersController> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
+    public async Task<IActionResult> Index(int page = 1)
+    {
+        const int pageSize = 10;
+
+        var totalUsers = await _db.Users.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalUsers / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        var now = DateTimeOffset.UtcNow;
+        var users = await _db.Users
+            .AsNoTracking()
+            .OrderByDescending(user => user.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(user => new UserListItemViewModel
+            {
+                Id = user.Id,
+                Email = user.Email,
+                FullName = user.FullName,
+                RoleName = user.Role.Name,
+                IsActive = user.IsActive,
+                IsLocked = user.LockoutEnd.HasValue && user.LockoutEnd.Value > now,
+                CreatedAt = user.CreatedAt
+            })
+            .ToListAsync();
+
+        return View(new UserIndexViewModel
+        {
+            Users = users,
+            Page = page,
+            PageSize = pageSize,
+            TotalUsers = totalUsers,
+            TotalPages = totalPages
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        await PopulateRolesAsync();
+        return View(new UserCreateViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(UserCreateViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            await PopulateRolesAsync(model.RoleId);
+            return View(model);
+        }
+
+        var role = await _db.Roles.SingleOrDefaultAsync(role =>
+            role.RoleId == model.RoleId &&
+            (role.Name == RoleNames.Admin ||
+             role.Name == RoleNames.Doctor ||
+             role.Name == RoleNames.Receptionist));
+        if (role is null)
+        {
+            ModelState.AddModelError(nameof(model.RoleId), "Please choose a valid role.");
+            await PopulateRolesAsync(model.RoleId);
+            return View(model);
+        }
+
+        var email = model.Email.Trim().ToLowerInvariant();
+        if (await _db.Users.AnyAsync(user => user.Email.ToLower() == email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            await PopulateRolesAsync(model.RoleId);
+            return View(model);
+        }
+
+        var licenseNumber = model.LicenseNumber?.Trim();
+        if (role.Name == RoleNames.Doctor &&
+            await _db.Set<Doctor>().AnyAsync(doctor => doctor.LicenseNumber == licenseNumber))
+        {
+            ModelState.AddModelError(nameof(model.LicenseNumber), "A Doctor with this license number already exists.");
+            await PopulateRolesAsync(model.RoleId);
+            return View(model);
+        }
+
+        var user = new ApplicationUser
+        {
+            Email = email,
+            FullName = model.FullName.Trim(),
+            PasswordHash = PasswordHasher.Hash(model.Password),
+            IsActive = true,
+            RoleId = role.RoleId
+        };
+
+        Doctor? doctorProfile = null;
+        if (role.Name == RoleNames.Doctor)
+        {
+            doctorProfile = new Doctor
+            {
+                UserId = user.Id,
+                Specialty = model.Specialty!.Trim(),
+                LicenseNumber = licenseNumber!,
+                Bio = string.IsNullOrWhiteSpace(model.Bio) ? null : model.Bio.Trim(),
+                ExternalCalendarId = null
+            };
+        }
+
+        _db.Users.Add(user);
+        if (doctorProfile is not null)
+        {
+            _db.Set<Doctor>().Add(doctorProfile);
+        }
+
+        try
+        {
+            // One SaveChanges keeps a Doctor account and its profile atomic.
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Creating user account for {Email} failed.", email);
+            ModelState.AddModelError(string.Empty, "User creation failed. Please try again.");
+            await PopulateRolesAsync(model.RoleId);
+            return View(model);
+        }
+
+        TempData["Success"] = "User account created successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetActive(string id, bool isActive, int page = 1)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (user is null)
+        {
+            TempData["Error"] = "The user account was not found.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        if (!isActive && id == User.GetUserId())
+        {
+            TempData["Error"] = "You cannot deactivate your own account.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        if (!isActive && user.IsActive)
+        {
+            var adminRoleId = await _db.Roles
+                .Where(role => role.Name == RoleNames.Admin)
+                .Select(role => role.RoleId)
+                .SingleOrDefaultAsync();
+
+            if (adminRoleId == 0)
+            {
+                TempData["Error"] = "The Admin role could not be verified. The account was not changed.";
+                return RedirectToAction(nameof(Index), new { page });
+            }
+
+            if (user.RoleId == adminRoleId)
+            {
+                var activeAdminCount = await _db.Users.CountAsync(candidate =>
+                    candidate.IsActive && candidate.RoleId == adminRoleId);
+                if (activeAdminCount <= 1)
+                {
+                    TempData["Error"] = "At least one active Admin account must remain.";
+                    return RedirectToAction(nameof(Index), new { page });
+                }
+            }
+        }
+
+        user.IsActive = isActive;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = isActive ? "User account activated." : "User account deactivated.";
+        return RedirectToAction(nameof(Index), new { page });
+    }
+
+    private async Task PopulateRolesAsync(int? selectedRoleId = null)
+    {
+        var roles = await _db.Roles
+            .AsNoTracking()
+            .Where(role =>
+                role.Name == RoleNames.Admin ||
+                role.Name == RoleNames.Doctor ||
+                role.Name == RoleNames.Receptionist)
+            .OrderBy(role => role.Name)
+            .ToListAsync();
+
+        ViewBag.RoleId = new SelectList(roles, nameof(Role.RoleId), nameof(Role.Name), selectedRoleId);
+        ViewBag.DoctorRoleId = roles
+            .Where(role => role.Name == RoleNames.Doctor)
+            .Select(role => role.RoleId)
+            .SingleOrDefault();
+    }
+}
