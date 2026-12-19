@@ -17,6 +17,7 @@ public class AccountController : Controller
     // After this many wrong passwords in a row, the account is locked for LockoutDuration.
     private const int MaxFailedLogins = 5;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
+    private static readonly string DummyHash = PasswordHasher.Hash(Guid.NewGuid().ToString());
 
     private readonly ApplicationDbContext _db;
     private readonly ILogger<AccountController> _logger;
@@ -52,6 +53,8 @@ public class AccountController : Controller
         // Same message for "no such user", "inactive" and "wrong password": do not reveal which emails exist.
         if (user is null || !user.IsActive)
         {
+            // Spend password-hash time for unknown or inactive accounts to reduce timing differences.
+            _ = PasswordHasher.Verify(model.Password, DummyHash);
             ModelState.AddModelError(string.Empty, "Invalid email or password.");
             return View(model);
         }

@@ -10,6 +10,7 @@ public class LoginViewModel
 
     [Required]
     [DataType(DataType.Password)]
+    [StringLength(100, ErrorMessage = "Password must be 100 characters or fewer.")]
     public string Password { get; set; } = string.Empty;
 
     public bool RememberMe { get; set; }

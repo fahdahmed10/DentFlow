@@ -22,6 +22,8 @@ public static class UserSeeder
 
         await SeedUserAsync(db, logger, "dentist@clinic.test", "Clinic Dentist",
             RoleNames.Doctor, Environment.GetEnvironmentVariable("SEED_DENTIST_PASSWORD"));
+
+        await EnsureDentistProfileAsync(db, logger);
     }
 
     private static async Task SeedUserAsync(
@@ -56,6 +58,50 @@ public static class UserSeeder
             PasswordHash = PasswordHasher.Hash(password),
             IsActive = true,
             RoleId = role.RoleId
+        });
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task EnsureDentistProfileAsync(ApplicationDbContext db, ILogger logger)
+    {
+        var dentist = await db.Users
+            .AsNoTracking()
+            .Where(user => user.Email == "dentist@clinic.test")
+            .Select(user => new { user.Id, RoleName = user.Role.Name })
+            .SingleOrDefaultAsync();
+
+        if (dentist is null)
+        {
+            logger.LogWarning("Skipping demo Doctor profile: dentist@clinic.test does not exist.");
+            return;
+        }
+
+        if (dentist.RoleName != RoleNames.Doctor)
+        {
+            logger.LogWarning("Skipping demo Doctor profile: dentist@clinic.test does not have the Doctor role.");
+            return;
+        }
+
+        var doctors = db.Set<Doctor>();
+        if (await doctors.AnyAsync(doctor => doctor.UserId == dentist.Id))
+        {
+            return;
+        }
+
+        if (await doctors.AnyAsync(doctor => doctor.LicenseNumber == "DEMO-0001"))
+        {
+            logger.LogWarning("Skipping demo Doctor profile: license number DEMO-0001 is already in use.");
+            return;
+        }
+
+        doctors.Add(new Doctor
+        {
+            UserId = dentist.Id,
+            Specialty = "General Dentistry",
+            LicenseNumber = "DEMO-0001",
+            Bio = null,
+            ExternalCalendarId = null
         });
 
         await db.SaveChangesAsync();
