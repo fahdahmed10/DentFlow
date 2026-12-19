@@ -1,4 +1,4 @@
-@model App.Models.ViewModels.UserIndexViewModel
+@model App.Models.ViewModels.UserManagementViewModel
 
 @{
     ViewData["Title"] = "Users";
@@ -29,9 +29,63 @@
     </div>
 }
 
+@if (Model.PendingRequests.Count > 0)
+{
+    <section class="mb-4">
+        <h2 class="h4">Pending requests (@Model.PendingRequests.Count)</h2>
+        <p class="text-muted">Verify the person's identity outside the app before approving a request.</p>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Email</th>
+                        <th scope="col">Full name</th>
+                        <th scope="col">Requested role</th>
+                        <th scope="col">Request date</th>
+                        <th scope="col">Doctor details</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var request in Model.PendingRequests)
+                    {
+                        <tr>
+                            <td>@request.Email</td>
+                            <td>@request.FullName</td>
+                            <td>@request.RoleName</td>
+                            <td>@request.RequestedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @if (request.RoleName == RoleNames.Doctor)
+                                {
+                                    <div>Specialty: @request.Specialty</div>
+                                    <div>License: @request.LicenseNumber</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="Approve" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@request.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
+                                </form>
+                                <form asp-action="Reject" method="post" class="d-inline"
+                                      onsubmit="return confirm('Reject and permanently delete this request?');">
+                                    <input type="hidden" name="id" value="@request.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
 @if (Model.TotalUsers == 0)
 {
-    <div class="alert alert-info">No user accounts were found.</div>
+    @if (Model.PendingRequests.Count == 0)
+    {
+        <div class="alert alert-info">No user accounts were found.</div>
+    }
 }
 else
 {
