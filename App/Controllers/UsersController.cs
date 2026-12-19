@@ -27,12 +27,32 @@ public class UsersController : Controller
     {
         const int pageSize = 10;
 
-        var totalUsers = await _db.Users.CountAsync();
+        var pendingRequests = await (
+            from user in _db.Users.AsNoTracking()
+            where user.IsPending
+            join doctor in _db.Set<Doctor>().AsNoTracking()
+                on user.Id equals doctor.UserId into doctorProfiles
+            from doctor in doctorProfiles.DefaultIfEmpty()
+            orderby user.CreatedAt
+            select new PendingStaffRequestViewModel
+            {
+                Id = user.Id,
+                Email = user.Email,
+                FullName = user.FullName,
+                RoleName = user.Role.Name,
+                RequestedAt = user.CreatedAt,
+                Specialty = doctor == null ? null : doctor.Specialty,
+                LicenseNumber = doctor == null ? null : doctor.LicenseNumber
+            })
+            .ToListAsync();
+
+        var normalUsers = _db.Users.Where(user => !user.IsPending);
+        var totalUsers = await normalUsers.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalUsers / (double)pageSize));
         page = Math.Clamp(page, 1, totalPages);
 
         var now = DateTimeOffset.UtcNow;
-        var users = await _db.Users
+        var users = await normalUsers
             .AsNoTracking()
             .OrderByDescending(user => user.CreatedAt)
             .Skip((page - 1) * pageSize)
@@ -49,14 +69,89 @@ public class UsersController : Controller
             })
             .ToListAsync();
 
-        return View(new UserIndexViewModel
+        return View(new UserManagementViewModel
         {
+            PendingRequests = pendingRequests,
             Users = users,
             Page = page,
             PageSize = pageSize,
             TotalUsers = totalUsers,
             TotalPages = totalPages
         });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(string id)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (user is null)
+        {
+            TempData["Error"] = "The account was not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!user.IsPending)
+        {
+            TempData["Error"] = "This account is not a pending request.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        user.IsPending = false;
+        user.IsActive = true;
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Approving pending user {UserId} failed.", id);
+            TempData["Error"] = "The account could not be approved. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["Success"] = "Account approved. The user can now sign in.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(string id)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (user is null)
+        {
+            TempData["Error"] = "The account was not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!user.IsPending)
+        {
+            TempData["Error"] = "This account is not a pending request.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var doctor = await _db.Set<Doctor>().FirstOrDefaultAsync(candidate => candidate.UserId == id);
+        if (doctor is not null)
+        {
+            _db.Set<Doctor>().Remove(doctor);
+        }
+
+        // This is the single exception to the no-delete rule. A pending request never signed in, so it has no audit history that other tables reference.
+        _db.Users.Remove(user);
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Rejecting pending user {UserId} failed.", id);
+            TempData["Error"] = "The request could not be rejected. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["Success"] = "The request was rejected.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -179,6 +274,12 @@ public class UsersController : Controller
         if (user is null)
         {
             TempData["Error"] = "The user account was not found.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        if (user.IsPending)
+        {
+            TempData["Error"] = "This account is a pending request. Use Approve or Reject.";
             return RedirectToAction(nameof(Index), new { page });
         }
 
