@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using App.Data;
 using App.Models;
 using App.Models.Entities;
@@ -69,12 +70,6 @@ public class UsersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(UserCreateViewModel model)
     {
-        if (!ModelState.IsValid)
-        {
-            await PopulateRolesAsync(model.RoleId);
-            return View(model);
-        }
-
         var role = await _db.Roles.SingleOrDefaultAsync(role =>
             role.RoleId == model.RoleId &&
             (role.Name == RoleNames.Admin ||
@@ -83,6 +78,21 @@ public class UsersController : Controller
         if (role is null)
         {
             ModelState.AddModelError(nameof(model.RoleId), "Please choose a valid role.");
+            await PopulateRolesAsync(model.RoleId);
+            return View(model);
+        }
+
+        model.RoleName = role.Name;
+        foreach (var validationResult in model.Validate(new ValidationContext(model)))
+        {
+            foreach (var memberName in validationResult.MemberNames)
+            {
+                ModelState.AddModelError(memberName, validationResult.ErrorMessage ?? "Invalid value.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
             await PopulateRolesAsync(model.RoleId);
             return View(model);
         }
