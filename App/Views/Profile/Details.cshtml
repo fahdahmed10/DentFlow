@@ -1,0 +1,58 @@
+@model App.Models.ViewModels.PatientProfileViewModel
+
+@{
+    ViewData["Title"] = "Patient profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex flex-column flex-sm-row gap-4 align-items-sm-start">
+                    @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+                    {
+                        <img src="@Model.PhotoPath" alt="Photo of @Model.FullName"
+                             class="img-thumbnail" style="max-width: 180px; max-height: 180px;" />
+                    }
+                    else
+                    {
+                        <div class="border rounded p-4 text-muted">No photo</div>
+                    }
+
+                    <div class="flex-grow-1">
+                        <h1 class="h3 mb-3">@Model.FullName</h1>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Date of birth</dt>
+                            <dd class="col-sm-8">@Model.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+
+                            <dt class="col-sm-4">Gender</dt>
+                            <dd class="col-sm-8">@Model.Gender</dd>
+
+                            <dt class="col-sm-4">Phone</dt>
+                            <dd class="col-sm-8">@Model.PhoneNumbers</dd>
+
+                            <dt class="col-sm-4">Email</dt>
+                            <dd class="col-sm-8">@Model.Email</dd>
+
+                            <dt class="col-sm-4">Address</dt>
+                            <dd class="col-sm-8">@Model.Address</dd>
+
+                            <dt class="col-sm-4">Registration date</dt>
+                            <dd class="col-sm-8">@Model.CreatedAt.ToString("yyyy-MM-dd")</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                @* Member 4: add visit history and the Edit button here *@
+                @if (User.IsInRole(RoleNames.Admin) ||
+                     User.IsInRole(RoleNames.Receptionist) ||
+                     User.IsInRole(RoleNames.Doctor))
+                {
+                    <div class="mt-4">
+                        <a asp-controller="Patients" asp-action="Index" class="btn btn-outline-secondary">Back to patients</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
