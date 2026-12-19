@@ -1,13 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using App.Models;
 using App.Services;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace App.Models.ViewModels;
 
 public class UserCreateViewModel : IValidatableObject
 {
-    private const int DoctorRoleId = 2;
-
     [Required(ErrorMessage = "Full name is required.")]
     [StringLength(150, ErrorMessage = "Full name cannot be longer than 150 characters.")]
     [Display(Name = "Full name")]
@@ -33,6 +32,9 @@ public class UserCreateViewModel : IValidatableObject
     [Display(Name = "Role")]
     public int RoleId { get; set; }
 
+    [BindNever]
+    public string? RoleName { get; set; }
+
     [StringLength(120, ErrorMessage = "Specialty cannot be longer than 120 characters.")]
     public string? Specialty { get; set; }
 
@@ -45,8 +47,7 @@ public class UserCreateViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        // RoleConfig seeds Doctor with ID 2; the controller also verifies the selected role by name.
-        if (RoleId != DoctorRoleId)
+        if (RoleName != RoleNames.Doctor)
         {
             yield break;
         }
