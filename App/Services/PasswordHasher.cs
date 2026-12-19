@@ -7,8 +7,8 @@ namespace App.Services;
 /// Salted password hashing with PBKDF2 (HMAC-SHA512), built into .NET (System.Security.Cryptography).
 /// No custom algorithm: only the standard PBKDF2 key derivation and a constant-time comparison.
 ///
-/// The stored string uses the same layout as ASP.NET Core Identity's "version 3" hashes, so passwords
-/// of users created while the app still used Identity keep working without a reset:
+/// The algorithm, iteration count and salt length are stored inside the hash, so the iteration count
+/// can be raised later without breaking existing hashes:
 ///   [0x01][PRF: uint32][iterations: uint32][salt length: uint32][salt][derived key]   (big-endian, Base64)
 /// </summary>
 public static class PasswordHasher
@@ -37,6 +37,11 @@ public static class PasswordHasher
 
     public static bool Verify(string password, string storedHash)
     {
+        if (string.IsNullOrEmpty(storedHash))
+        {
+            return false;
+        }
+
         byte[] bytes;
         try
         {
@@ -52,8 +57,7 @@ public static class PasswordHasher
             return false;
         }
 
-        // The algorithm, iteration count and salt length are read from the stored hash,
-        // so older hashes (for example Identity's 100,000 iterations) still verify.
+        // Read parameters from the hash so existing hashes keep their original settings.
         var prf = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(1));
         var iterations = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(5));
         var saltLength = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(9));
@@ -63,13 +67,20 @@ public static class PasswordHasher
         else if (prf == PrfHmacSha256) algorithm = HashAlgorithmName.SHA256;
         else return false;
 
-        if (iterations is < 1 or > 10_000_000 || saltLength < 16 || 13 + saltLength >= bytes.Length)
+        if (iterations is < 1 or > 10_000_000 ||
+            saltLength < 16 ||
+            13L + saltLength >= bytes.Length)
         {
             return false;
         }
 
         var salt = bytes.AsSpan(13, (int)saltLength);
         var expectedKey = bytes.AsSpan(13 + (int)saltLength);
+        if (expectedKey.IsEmpty)
+        {
+            return false;
+        }
+
         var actualKey = Rfc2898DeriveBytes.Pbkdf2(
             System.Text.Encoding.UTF8.GetBytes(password), salt, (int)iterations, algorithm, expectedKey.Length);
 
