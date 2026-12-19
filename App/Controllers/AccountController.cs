@@ -198,6 +198,101 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Login));
     }
 
+    [AllowAnonymous]
+    public IActionResult RequestStaffAccess()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
+        return View(new StaffRequestViewModel());
+    }
+
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestStaffAccess(StaffRequestViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (model.RequestedRole != RoleNames.Receptionist && model.RequestedRole != RoleNames.Doctor)
+        {
+            ModelState.AddModelError(nameof(model.RequestedRole), "Please select Receptionist or Doctor.");
+            return View(model);
+        }
+
+        var email = model.Email.Trim().ToLowerInvariant();
+        if (await _db.Users.AnyAsync(user => user.Email.ToLower() == email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            return View(model);
+        }
+
+        var licenseNumber = model.LicenseNumber?.Trim();
+        if (model.RequestedRole == RoleNames.Doctor &&
+            await _db.Set<Doctor>().AnyAsync(doctor => doctor.LicenseNumber == licenseNumber))
+        {
+            ModelState.AddModelError(nameof(model.LicenseNumber), "A Doctor with this license number already exists.");
+            return View(model);
+        }
+
+        var role = await _db.Roles.SingleOrDefaultAsync(role => role.Name == model.RequestedRole);
+        if (role is null)
+        {
+            _logger.LogError("Staff access request failed because role {Role} does not exist.", model.RequestedRole);
+            ModelState.AddModelError(string.Empty, "Your request could not be submitted. Please try again.");
+            return View(model);
+        }
+
+        var user = new ApplicationUser
+        {
+            Email = email,
+            FullName = model.FullName.Trim(),
+            PasswordHash = PasswordHasher.Hash(model.Password),
+            IsActive = false,
+            IsPending = true,
+            RoleId = role.RoleId
+        };
+
+        Doctor? doctorProfile = null;
+        if (model.RequestedRole == RoleNames.Doctor)
+        {
+            doctorProfile = new Doctor
+            {
+                UserId = user.Id,
+                Specialty = model.Specialty!.Trim(),
+                LicenseNumber = licenseNumber!,
+                Bio = string.IsNullOrWhiteSpace(model.Bio) ? null : model.Bio.Trim(),
+                ExternalCalendarId = null
+            };
+        }
+
+        _db.Users.Add(user);
+        if (doctorProfile is not null)
+        {
+            _db.Set<Doctor>().Add(doctorProfile);
+        }
+
+        try
+        {
+            // One SaveChanges keeps a Doctor's pending account and profile atomic.
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Staff access request failed for {Email}.", email);
+            ModelState.AddModelError(string.Empty, "Your request could not be submitted. Please try again.");
+            return View(model);
+        }
+
+        TempData["Success"] = "Your request was received. An administrator must approve it before you can sign in.";
+        return RedirectToAction(nameof(Login));
+    }
+
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]

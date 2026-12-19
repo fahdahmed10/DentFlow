@@ -1,0 +1,95 @@
+@model App.Models.ViewModels.StaffRequestViewModel
+
+@{
+    ViewData["Title"] = "Request staff access";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">Request staff access</h1>
+                <p class="text-muted mb-4">An administrator must approve your request before you can sign in.</p>
+
+                <form asp-action="RequestStaffAccess" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RequestedRole" class="form-label"></label>
+                        <select asp-for="RequestedRole" class="form-select" id="RequestedRole">
+                            <option value="">-- Select a role --</option>
+                            <option value="@RoleNames.Receptionist">Receptionist</option>
+                            <option value="@RoleNames.Doctor">Doctor</option>
+                        </select>
+                        <span asp-validation-for="RequestedRole" class="text-danger small"></span>
+                    </div>
+
+                    <div id="doctor-fields" hidden>
+                        <div class="mb-3">
+                            <label asp-for="Specialty" class="form-label"></label>
+                            <input asp-for="Specialty" class="form-control" />
+                            <span asp-validation-for="Specialty" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="LicenseNumber" class="form-label"></label>
+                            <input asp-for="LicenseNumber" class="form-control" />
+                            <span asp-validation-for="LicenseNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Bio" class="form-label"></label>
+                            <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Bio" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-3">Submit access request</button>
+                </form>
+
+                <p class="text-center mt-3 mb-0">
+                    <a asp-action="Login">Back to login</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var roleSelect = document.getElementById("RequestedRole");
+            var doctorFields = document.getElementById("doctor-fields");
+
+            function updateDoctorFields() {
+                doctorFields.hidden = roleSelect.value !== "@RoleNames.Doctor";
+            }
+
+            roleSelect.addEventListener("change", updateDoctorFields);
+            updateDoctorFields();
+        })();
+    </script>
+}
