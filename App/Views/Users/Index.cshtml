@@ -59,19 +59,22 @@ else
                         <td>@(user.IsLocked ? "Locked" : "—")</td>
                         <td>@user.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
                         <td class="text-end">
-                            <form asp-action="SetActive" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@user.Id" />
-                                <input type="hidden" name="isActive" value="@(!user.IsActive)" />
-                                <input type="hidden" name="page" value="@Model.Page" />
-                                @if (user.IsActive)
-                                {
+                            @if (user.IsActive)
+                            {
+                                <form asp-action="Deactivate" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
-                                }
-                                else
-                                {
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="Activate" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
                                     <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
-                                }
-                            </form>
+                                </form>
+                            }
                         </td>
                     </tr>
                 }

@@ -161,7 +161,19 @@ public class UsersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetActive(string id, bool isActive, int page = 1)
+    public Task<IActionResult> Activate(string id, int page = 1)
+    {
+        return ChangeActiveAsync(id, true, page);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Deactivate(string id, int page = 1)
+    {
+        return ChangeActiveAsync(id, false, page);
+    }
+
+    private async Task<IActionResult> ChangeActiveAsync(string id, bool newValue, int page)
     {
         var user = await _db.Users.FirstOrDefaultAsync(candidate => candidate.Id == id);
         if (user is null)
@@ -170,13 +182,21 @@ public class UsersController : Controller
             return RedirectToAction(nameof(Index), new { page });
         }
 
-        if (!isActive && id == User.GetUserId())
+        if (!newValue && id == User.GetUserId())
         {
             TempData["Error"] = "You cannot deactivate your own account.";
             return RedirectToAction(nameof(Index), new { page });
         }
 
-        if (!isActive && user.IsActive)
+        if (user.IsActive == newValue)
+        {
+            TempData["Error"] = newValue
+                ? "The account is already active."
+                : "The account is already inactive.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        if (!newValue)
         {
             var adminRoleId = await _db.Roles
                 .Where(role => role.Name == RoleNames.Admin)
@@ -201,9 +221,19 @@ public class UsersController : Controller
             }
         }
 
-        user.IsActive = isActive;
-        await _db.SaveChangesAsync();
-        TempData["Success"] = isActive ? "User account activated." : "User account deactivated.";
+        user.IsActive = newValue;
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Changing active status for user {UserId} failed.", id);
+            TempData["Error"] = "The user account could not be updated. Please try again.";
+            return RedirectToAction(nameof(Index), new { page });
+        }
+
+        TempData["Success"] = newValue ? "User account activated." : "User account deactivated.";
         return RedirectToAction(nameof(Index), new { page });
     }
 
