@@ -7,6 +7,8 @@ public class ApplicationUser
     public string FullName { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    // True while a staff account request waits for admin approval. A pending user is never active.
+    public bool IsPending { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public int FailedLoginCount { get; set; }

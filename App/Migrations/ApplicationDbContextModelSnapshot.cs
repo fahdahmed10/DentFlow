@@ -51,6 +51,11 @@ namespace App.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsPending")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone");
 
@@ -69,7 +74,10 @@ namespace App.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Users_Pending_Not_Active", "\"IsPending\" = false OR \"IsActive\" = false");
+                        });
                 });
 
             modelBuilder.Entity("App.Models.Entities.Appointment", b =>
