@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using App.Data;
+using App.Models;
+using App.Models.Entities;
 using App.Models.ViewModels;
 using App.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -17,10 +19,12 @@ public class AccountController : Controller
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
 
     private readonly ApplicationDbContext _db;
+    private readonly ILogger<AccountController> _logger;
 
-    public AccountController(ApplicationDbContext db)
+    public AccountController(ApplicationDbContext db, ILogger<AccountController> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     [AllowAnonymous]
@@ -94,6 +98,101 @@ public class AccountController : Controller
             new AuthenticationProperties { IsPersistent = model.RememberMe });
 
         return RedirectToLocal(model.ReturnUrl);
+    }
+
+    [AllowAnonymous]
+    public IActionResult Register()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
+        return View(new RegisterViewModel());
+    }
+
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var email = model.Email.Trim().ToLowerInvariant();
+        if (await _db.Users.AnyAsync(user => user.Email == email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            return View(model);
+        }
+
+        var existingPatient = await _db.Patients
+            .Where(patient => patient.Email.ToLower() == email.ToLower())
+            .Select(patient => new { patient.UserId })
+            .FirstOrDefaultAsync();
+        if (existingPatient is not null)
+        {
+            ModelState.AddModelError(
+                nameof(model.Email),
+                existingPatient.UserId is null
+                    ? "A patient record with this email already exists. Please contact the clinic so staff can link your account."
+                    : "An account with this email already exists.");
+            return View(model);
+        }
+
+        var role = await _db.Roles.SingleOrDefaultAsync(role => role.Name == RoleNames.Patient);
+        if (role is null)
+        {
+            _logger.LogError("Patient registration failed because the Patient role does not exist.");
+            ModelState.AddModelError(string.Empty, "Registration failed. Please try again.");
+            return View(model);
+        }
+
+        var user = new ApplicationUser
+        {
+            Email = email,
+            FullName = $"{model.FirstName.Trim()} {model.LastName.Trim()}".Trim(),
+            PasswordHash = PasswordHasher.Hash(model.Password),
+            IsActive = true,
+            RoleId = role.RoleId
+        };
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var patient = new Patient
+        {
+            FirstName = model.FirstName.Trim(),
+            MiddleName = model.MiddleName?.Trim() ?? string.Empty,
+            LastName = model.LastName.Trim(),
+            DateOfBirth = model.DateOfBirth!.Value,
+            Gender = model.Gender.Trim(),
+            PhoneNumbers = model.PhoneNumbers.Trim(),
+            Email = email,
+            Address = model.Address.Trim(),
+            PhotoPath = string.Empty,
+            CreatedAt = today,
+            CreatedById = user.Id,
+            UpdatedAt = today,
+            UpdatedById = null,
+            UserId = user.Id
+        };
+
+        _db.Users.Add(user);
+        _db.Patients.Add(patient);
+        try
+        {
+            // One SaveChanges keeps the account and its patient profile atomic.
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Patient registration failed for {Email}.", email);
+            ModelState.AddModelError(string.Empty, "Registration failed. Please try again.");
+            return View(model);
+        }
+
+        TempData["Success"] = "Account created. You can now sign in.";
+        return RedirectToAction(nameof(Login));
     }
 
     [HttpPost]

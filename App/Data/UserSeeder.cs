@@ -33,7 +33,7 @@ public static class UserSeeder
             return; // never overwrite an existing user or their password
         }
 
-        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+        if (string.IsNullOrWhiteSpace(password) || password.Length < PasswordPolicy.MinLength)
         {
             logger.LogWarning(
                 "Skipping seed user {Email}: its password environment variable is missing or shorter than 8 characters.",
