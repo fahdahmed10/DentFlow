@@ -25,7 +25,10 @@ public class ClinicalVisitsController : Controller
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        var model = new ClinicalVisitCreateViewModel();
+        var model = new ClinicalVisitCreateViewModel
+        {
+            Treatments = [new TreatmentInputViewModel()]
+        };
 
         await PopulateOptionsAsync(model);
 
@@ -211,31 +214,48 @@ public class ClinicalVisitsController : Controller
             .ToListAsync();
 
         if (User.IsInRole(RoleNames.Doctor))
+    {
+        var userId = User.GetUserId();
+
+        var ownDoctor = await _db.Set<Doctor>()
+            .AsNoTracking()
+            .Where(d => d.UserId == userId)
+            .Select(d => new
+            {
+                d.DoctorId,
+                DoctorName = d.User.FullName
+            })
+            .SingleOrDefaultAsync();
+
+        if (ownDoctor != null)
         {
-            var userId = User.GetUserId();
+            model.DoctorId = ownDoctor.DoctorId;
 
-            var ownDoctor = await _db.Set<Doctor>()
-                .Where(d => d.UserId == userId)
-                .Select(d => new SelectListItem
+            model.DoctorOptions =
+            [
+                new SelectListItem
                 {
-                    Value = d.DoctorId.ToString(),
-                    Text = d.User.FullName
-                })
-                .ToListAsync();
-
-            model.DoctorOptions = ownDoctor;
+                    Value = ownDoctor.DoctorId.ToString(),
+                    Text = ownDoctor.DoctorName
+                }
+            ];
         }
         else
         {
-            model.DoctorOptions = await _db.Set<Doctor>()
-                .AsNoTracking()
-                .OrderBy(d => d.User.FullName)
-                .Select(d => new SelectListItem
-                {
-                    Value = d.DoctorId.ToString(),
-                    Text = d.User.FullName
-                })
-                .ToListAsync();
+            model.DoctorOptions = [];
         }
     }
+    else
+    {
+        model.DoctorOptions = await _db.Set<Doctor>()
+            .AsNoTracking()
+            .OrderBy(d => d.User.FullName)
+            .Select(d => new SelectListItem
+            {
+                Value = d.DoctorId.ToString(),
+                Text = d.User.FullName
+            })
+            .ToListAsync();
+    }
+        }
 }

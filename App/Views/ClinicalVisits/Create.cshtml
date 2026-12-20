@@ -1,0 +1,168 @@
+
+@model App.Models.ViewModels.ClinicalVisitCreateViewModel
+
+@{
+    ViewData["Title"] = "Record Clinical Visit";
+}
+
+<div class="container mt-4">
+    <h2>Record Clinical Visit</h2>
+    <p class="text-muted">Record a patient's visit and associated treatments.</p>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="card mb-4">
+            <div class="card-header">Visit Information</div>
+            <div class="card-body">
+
+                <div class="mb-3">
+                    <label asp-for="PatientId" class="form-label"></label>
+                    <select asp-for="PatientId"
+                            asp-items="Model.PatientOptions"
+                            class="form-select">
+                        <option value="">-- Select Patient --</option>
+                    </select>
+                    <span asp-validation-for="PatientId" class="text-danger"></span>
+                </div>
+
+                @if (!User.IsInRole("Doctor"))
+                {
+                    <div class="mb-3">
+                        <label asp-for="DoctorId" class="form-label"></label>
+                        <select asp-for="DoctorId"
+                                asp-items="Model.DoctorOptions"
+                                class="form-select">
+                            <option value="">-- Select Doctor --</option>
+                        </select>
+                        <span asp-validation-for="DoctorId" class="text-danger"></span>
+                    </div>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="DoctorId"
+                           value="@Model.DoctorOptions.FirstOrDefault()?.Value" />
+                }
+
+                <div class="mb-3">
+                    <label asp-for="VisitDate" class="form-label"></label>
+                    <input asp-for="VisitDate" type="datetime-local"
+                           class="form-control" />
+                    <span asp-validation-for="VisitDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Stage" class="form-label"></label>
+                    <select asp-for="Stage" class="form-select">
+                        <option value="Consultation">Consultation</option>
+                        <option value="Treatment">Treatment</option>
+                        <option value="FollowUp">Follow-up</option>
+                    </select>
+                    <span asp-validation-for="Stage" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Outcome" class="form-label"></label>
+                    <textarea asp-for="Outcome" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Outcome" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ClinicalNotes" class="form-label"></label>
+                    <textarea asp-for="ClinicalNotes" class="form-control" rows="4"></textarea>
+                    <span asp-validation-for="ClinicalNotes" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Treatments</span>
+                <button type="button" id="addTreatment"
+                        class="btn btn-sm btn-outline-primary">
+                    + Add Treatment
+                </button>
+            </div>
+
+            <div class="card-body">
+                <div id="treatmentsContainer"></div>
+                <p class="text-muted small mt-2">
+                    Add one or more procedures associated with this visit.
+                </p>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Save Clinical Visit
+        </button>
+
+        <a asp-controller="Patients" asp-action="Index"
+           class="btn btn-outline-secondary">
+            Cancel
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const container = document.getElementById("treatmentsContainer");
+        const addButton = document.getElementById("addTreatment");
+
+        let treatmentIndex = 0;
+
+        function addTreatment() {
+            const index = treatmentIndex++;
+
+            const card = document.createElement("div");
+            card.className = "border rounded p-3 mb-3";
+
+            card.innerHTML = `
+                <div class="d-flex justify-content-between mb-3">
+                    <strong>Treatment #${index + 1}</strong>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-treatment">
+                        Remove
+                    </button>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Procedure</label>
+                    <input name="Treatments[${index}].Procedure"
+                           class="form-control" required maxlength="200" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Tooth Number</label>
+                    <input name="Treatments[${index}].ToothNumber"
+                           type="number" min="1" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Notes</label>
+                    <textarea name="Treatments[${index}].Notes"
+                              class="form-control" maxlength="1000"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Cost</label>
+                    <input name="Treatments[${index}].Cost"
+                           type="number" min="0" step="0.01"
+                           class="form-control" value="0" required />
+                </div>
+            `;
+
+            card.querySelector(".remove-treatment")
+                .addEventListener("click", () => card.remove());
+
+            container.appendChild(card);
+        }
+
+        addButton.addEventListener("click", addTreatment);
+
+        // Start with one treatment entry.
+        addTreatment();
+    </script>
+}
