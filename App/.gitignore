@@ -1,5 +1,9 @@
 bin/
 obj/
 .env
+# Google service-account keys (keep them outside the repo; this is a safety net)
+secrets/
+*credentials*.json
+*-key.json
 # Patient photos uploaded at runtime (never commit these)
 wwwroot/uploads/

@@ -1,0 +1,35 @@
+@model App.Models.ViewModels.AppointmentTimeViewModel
+@using App.Services
+@{
+    // min = start of today, so the 15-minute steps line up with :00/:15/:30/:45.
+    // The browser hint is not trusted: the server checks "not in the past" with [NotInPast].
+    var minValue = ClinicTime.Now.Date.ToString("yyyy-MM-ddTHH:mm");
+}
+<div class="col-md-6">
+    <label asp-for="StartAt" class="form-label"></label> <span class="text-danger">*</span>
+    <input asp-for="StartAt" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="form-control"
+           min="@minValue" step="900" id="StartAt" />
+    <span asp-validation-for="StartAt" class="text-danger small"></span>
+</div>
+<div class="col-md-6">
+    <label asp-for="EndAt" class="form-label"></label> <span class="text-danger">*</span>
+    <input asp-for="EndAt" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="form-control"
+           min="@minValue" step="900" id="EndAt" />
+    <span asp-validation-for="EndAt" class="text-danger small"></span>
+    <div class="form-text">Filled in as start + 30 minutes; change it for longer treatments.</div>
+</div>
+<script>
+    // When the start changes and the end is empty or no longer after it, suggest start + 30 minutes.
+    document.getElementById("StartAt").addEventListener("change", function () {
+        var startValue = this.value;
+        var endInput = document.getElementById("EndAt");
+        if (!startValue) return;
+        var start = new Date(startValue);
+        if (!endInput.value || new Date(endInput.value) <= start) {
+            var end = new Date(start.getTime() + 30 * 60000);
+            var pad = function (n) { return String(n).padStart(2, "0"); };
+            endInput.value = end.getFullYear() + "-" + pad(end.getMonth() + 1) + "-" + pad(end.getDate()) +
+                "T" + pad(end.getHours()) + ":" + pad(end.getMinutes());
+        }
+    });
+</script>

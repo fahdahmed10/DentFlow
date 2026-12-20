@@ -88,6 +88,17 @@ namespace App.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("AppointmentId"));
 
+                    b.Property<string>("CalendarSyncError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("CalendarSyncStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("NotSynced");
+
                     b.Property<int>("DoctorId")
                         .HasColumnType("integer");
 
@@ -123,7 +134,14 @@ namespace App.Migrations
 
                     b.HasIndex("DoctorId", "StartAt", "EndAt");
 
-                    b.ToTable("Appointments", (string)null);
+                    b.ToTable("Appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Appointments_CalendarSyncStatus", "\"CalendarSyncStatus\" IN ('NotSynced', 'Synced', 'Failed')");
+
+                            t.HasCheckConstraint("CK_Appointments_EndAfterStart", "\"EndAt\" > \"StartAt\"");
+
+                            t.HasCheckConstraint("CK_Appointments_Status", "\"Status\" IN ('Booked', 'Rescheduled', 'Completed', 'Cancelled')");
+                        });
                 });
 
             modelBuilder.Entity("App.Models.Entities.ClinicalVisit", b =>

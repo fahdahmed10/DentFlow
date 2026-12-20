@@ -1,5 +1,6 @@
 using App.Data;
 using App.Services;
+using App.Services.Calendar;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -14,6 +15,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>();
 builder.Services.AddScoped<IPhotoStorage, PhotoStorage>(); //this means one photo storages is created per web request
 builder.Services.AddScoped<IPatientAccess, PatientAccess>();
+builder.Services.AddCalendarSync(); // Google Calendar sync for appointments; off when GOOGLE_* settings are empty
+builder.Services.AddScoped<AppointmentService>(); // appointment rules (double-booking, status changes) and calendar sync
 
 // Cookie authentication: AccountController signs users in/out; [Authorize] sends anonymous users to LoginPath.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

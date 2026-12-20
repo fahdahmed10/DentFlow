@@ -1,0 +1,67 @@
+@model App.Models.ViewModels.AppointmentBookViewModel
+
+@{
+    ViewData["Title"] = "Book appointment";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">Book appointment</h1>
+                <p class="text-muted mb-4">Fields marked <span class="text-danger">*</span> are required. Times are clinic time.</p>
+
+                <form asp-action="Book" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row g-3">
+                        @if (Model.ChoosePatient)
+                        {
+                            <div class="col-12">
+                                <label asp-for="PatientId" class="form-label"></label> <span class="text-danger">*</span>
+                                <select asp-for="PatientId" asp-items="Model.PatientOptions" class="form-select">
+                                    <option value="">-- Select patient --</option>
+                                </select>
+                                <span asp-validation-for="PatientId" class="text-danger small"></span>
+                            </div>
+                        }
+
+                        <div class="col-12">
+                            <label asp-for="DoctorId" class="form-label"></label> <span class="text-danger">*</span>
+                            <select asp-for="DoctorId" asp-items="Model.DoctorOptions" class="form-select">
+                                <option value="">-- Select doctor --</option>
+                            </select>
+                            <span asp-validation-for="DoctorId" class="text-danger small"></span>
+                        </div>
+
+                        <partial name="_TimeFields" model="Model" />
+
+                        <div class="col-12">
+                            <label asp-for="Reason" class="form-label"></label>
+                            <input asp-for="Reason" class="form-control" maxlength="500" placeholder="e.g. Check-up, tooth pain, cleaning" />
+                            <span asp-validation-for="Reason" class="text-danger small"></span>
+                        </div>
+
+                        @if (Model.ChoosePatient)
+                        {
+                            <div class="col-12">
+                                <label asp-for="Notes" class="form-label"></label>
+                                <textarea asp-for="Notes" class="form-control" rows="2" maxlength="1000"></textarea>
+                                <span asp-validation-for="Notes" class="text-danger small"></span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Book appointment</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

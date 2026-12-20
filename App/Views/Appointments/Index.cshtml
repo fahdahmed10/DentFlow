@@ -1,0 +1,148 @@
+@model App.Models.ViewModels.AppointmentListViewModel
+@using App.Models.ViewModels
+
+@{
+    ViewData["Title"] = "Appointments";
+    var firstPage = Math.Max(1, Model.Page - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.Page + 2);
+    var heading = User.IsInRole(RoleNames.Patient) ? "My appointments"
+                : User.IsInRole(RoleNames.Doctor) ? "My schedule"
+                : "Appointments";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">@heading</h1>
+    @if (Model.CanBook)
+    {
+        <a asp-action="Book" class="btn btn-primary">+ Book appointment</a>
+    }
+</div>
+
+<partial name="_Messages" />
+
+@if (Model.EmptyMessage is not null)
+{
+    <div class="alert alert-info">@Model.EmptyMessage</div>
+}
+
+@* ---------- Filters (GET, so the filtered list can be bookmarked or refreshed) ---------- *@
+<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-auto">
+        <label for="when" class="form-label small mb-1">Show</label>
+        <select id="when" name="when" class="form-select form-select-sm">
+            <option value="@AppointmentListViewModel.WhenUpcoming" selected="@(Model.When == AppointmentListViewModel.WhenUpcoming)">Upcoming</option>
+            <option value="@AppointmentListViewModel.WhenPast" selected="@(Model.When == AppointmentListViewModel.WhenPast)">Past</option>
+            <option value="@AppointmentListViewModel.WhenAll" selected="@(Model.When == AppointmentListViewModel.WhenAll)">All</option>
+        </select>
+    </div>
+    <div class="col-sm-auto">
+        <label for="status" class="form-label small mb-1">Status</label>
+        <select id="status" name="status" class="form-select form-select-sm">
+            <option value="">Any status</option>
+            @foreach (var status in AppointmentStatus.All)
+            {
+                <option value="@status" selected="@(Model.Status == status)">@status</option>
+            }
+        </select>
+    </div>
+    @if (Model.ShowDoctorFilter)
+    {
+        <div class="col-sm-auto">
+            <label for="doctorId" class="form-label small mb-1">Doctor</label>
+            <select id="doctorId" name="doctorId" class="form-select form-select-sm">
+                <option value="">All doctors</option>
+                @foreach (var doctor in Model.DoctorOptions)
+                {
+                    <option value="@doctor.Value" selected="@doctor.Selected">@doctor.Text</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="col-sm-auto">
+        <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+        <a asp-action="Index" class="btn btn-sm btn-link">Reset</a>
+    </div>
+</form>
+
+@if (Model.TotalAppointments == 0)
+{
+    <div class="alert alert-light border">No appointments match these filters.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">When</th>
+                    @if (Model.ShowPatientColumn) { <th scope="col">Patient</th> }
+                    @if (Model.ShowDoctorColumn) { <th scope="col">Doctor</th> }
+                    <th scope="col">Reason</th>
+                    <th scope="col">Status</th>
+                    @if (Model.ShowCalendarColumn) { <th scope="col">Calendar</th> }
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <tr>
+                        <td class="text-nowrap">
+                            <div>@appointment.Start.ToString("ddd d MMM yyyy")</div>
+                            <div class="text-muted small">@appointment.Start.ToString("HH:mm") - @appointment.End.ToString("HH:mm")</div>
+                        </td>
+                        @if (Model.ShowPatientColumn) { <td>@appointment.PatientName</td> }
+                        @if (Model.ShowDoctorColumn) { <td>@appointment.DoctorName</td> }
+                        <td class="text-muted small">@appointment.Reason</td>
+                        <td><span class="badge @appointment.StatusBadgeClass">@appointment.Status</span></td>
+                        @if (Model.ShowCalendarColumn)
+                        {
+                            <td><partial name="_SyncBadge" model="appointment" /></td>
+                        }
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@appointment.AppointmentId" class="btn btn-sm btn-outline-secondary">Details</a>
+                            @if (appointment.CanReschedule)
+                            {
+                                <a asp-action="Reschedule" asp-route-id="@appointment.AppointmentId" class="btn btn-sm btn-outline-primary">Reschedule</a>
+                            }
+                            @if (appointment.CanCancel)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal" data-bs-target="#cancelModal"
+                                        data-appointment-id="@appointment.AppointmentId"
+                                        data-appointment-text="@appointment.PatientName, @appointment.DoctorName, @appointment.Start.ToString("ddd d MMM HH:mm")">Cancel</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted small">@Model.TotalAppointments appointment(s)</p>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Appointment pages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-when="@Model.When"
+                       asp-route-status="@Model.Status" asp-route-doctorId="@Model.DoctorId">Previous</a>
+                </li>
+                @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+                {
+                    <li class="page-item @(pageNumber == Model.Page ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@pageNumber" asp-route-when="@Model.When"
+                           asp-route-status="@Model.Status" asp-route-doctorId="@Model.DoctorId">@pageNumber</a>
+                    </li>
+                }
+                <li class="page-item @(Model.HasNext ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-when="@Model.When"
+                       asp-route-status="@Model.Status" asp-route-doctorId="@Model.DoctorId">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}
+
+<partial name="_CancelModal" />
