@@ -1,0 +1,33 @@
+@model IReadOnlyList<App.Models.ViewModels.DoctorListItem>
+
+@{
+    ViewData["Title"] = "Doctors";
+}
+
+<h1 class="mb-3">Doctors</h1>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">No doctors are registered yet.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var d in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h5">@d.FullName</h2>
+                        <p class="text-muted mb-2">@d.Specialty</p>
+                        @if (!string.IsNullOrWhiteSpace(d.Bio))
+                        {
+                            <p class="small">@(d.Bio.Length > 120 ? d.Bio.Substring(0, 120) + "..." : d.Bio)</p>
+                        }
+                        <a asp-action="Details" asp-route-id="@d.DoctorId" class="btn btn-sm btn-outline-primary">View profile</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
