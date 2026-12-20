@@ -162,17 +162,11 @@ namespace App.Migrations
                     b.Property<int>("DoctorId")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("DoctorId1")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Outcome")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
                     b.Property<int>("PatientId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("PatientId1")
                         .HasColumnType("integer");
 
                     b.Property<string>("Stage")
@@ -190,11 +184,7 @@ namespace App.Migrations
 
                     b.HasIndex("DoctorId");
 
-                    b.HasIndex("DoctorId1");
-
                     b.HasIndex("PatientId");
-
-                    b.HasIndex("PatientId1");
 
                     b.ToTable("ClinicalVisits", (string)null);
                 });
@@ -494,6 +484,43 @@ namespace App.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Models.Entities.Treatment", b =>
+                {
+                    b.Property<int>("TreatmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TreatmentId"));
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Procedure")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("ToothNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VisitId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TreatmentId");
+
+                    b.HasIndex("VisitId");
+
+                    b.ToTable("Treatments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Treatments_Cost_NonNegative", "\"Cost\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("App.Models.Entities.ApplicationUser", b =>
                 {
                     b.HasOne("App.Models.Entities.Role", "Role")
@@ -532,24 +559,16 @@ namespace App.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("App.Models.Entities.Doctor", "Doctor")
-                        .WithMany()
+                        .WithMany("ClinicalVisits")
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("App.Models.Entities.Doctor", null)
-                        .WithMany("ClinicalVisits")
-                        .HasForeignKey("DoctorId1");
-
                     b.HasOne("App.Models.Entities.Patient", "Patient")
-                        .WithMany()
+                        .WithMany("ClinicalVisits")
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("App.Models.Entities.Patient", null)
-                        .WithMany("ClinicalVisits")
-                        .HasForeignKey("PatientId1");
 
                     b.Navigation("Appointment");
 
@@ -630,6 +649,17 @@ namespace App.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("App.Models.Entities.Treatment", b =>
+                {
+                    b.HasOne("App.Models.Entities.ClinicalVisit", "Visit")
+                        .WithMany("Treatments")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Visit");
+                });
+
             modelBuilder.Entity("App.Models.Entities.ApplicationUser", b =>
                 {
                     b.Navigation("CreatedPatients");
@@ -646,6 +676,8 @@ namespace App.Migrations
             modelBuilder.Entity("App.Models.Entities.ClinicalVisit", b =>
                 {
                     b.Navigation("Documents");
+
+                    b.Navigation("Treatments");
                 });
 
             modelBuilder.Entity("App.Models.Entities.Doctor", b =>
