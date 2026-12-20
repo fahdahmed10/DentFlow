@@ -2,6 +2,7 @@ using App.Data;
 using App.Models;
 using App.Models.Entities;
 using App.Models.ViewModels;
+using App.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +14,16 @@ namespace App.Controllers;
 public class DoctorsController : Controller
 {
     private readonly ApplicationDbContext _db;
+    private readonly IPhotoStorage _photos;
     private readonly ILogger<DoctorsController> _logger;
 
-    public DoctorsController(ApplicationDbContext db, ILogger<DoctorsController> logger)
+    public DoctorsController(
+        ApplicationDbContext db,
+        IPhotoStorage photos,
+        ILogger<DoctorsController> logger)
     {
         _db = db;
+        _photos = photos;
         _logger = logger;
     }
 
@@ -32,7 +38,8 @@ public class DoctorsController : Controller
                 DoctorId = d.DoctorId,
                 FullName = d.User.FullName,
                 Specialty = d.Specialty,
-                Bio = d.Bio
+                Bio = d.Bio,
+                PhotoPath = d.PhotoPath
             })
             .ToListAsync();
 
@@ -51,6 +58,7 @@ public class DoctorsController : Controller
                 FullName = d.User.FullName,
                 Specialty = d.Specialty,
                 Bio = d.Bio,
+                PhotoPath = d.PhotoPath,
                 Email = d.User.Email,
                 LicenseNumber = d.LicenseNumber
             })
@@ -91,7 +99,8 @@ public class DoctorsController : Controller
                 FullName = d.User.FullName,
                 Specialty = d.Specialty,
                 LicenseNumber = d.LicenseNumber,
-                Bio = d.Bio
+                Bio = d.Bio,
+                CurrentPhotoPath = d.PhotoPath ?? string.Empty
             })
             .SingleOrDefaultAsync();
 
@@ -119,7 +128,9 @@ public class DoctorsController : Controller
             return NotFound();
         }
 
-        model.FullName = doctor.User.FullName;   // never trust the form for the name
+        // Never trust the form for the name or the photo path.
+        model.FullName = doctor.User.FullName;
+        model.CurrentPhotoPath = doctor.PhotoPath ?? string.Empty;
 
         var license = model.LicenseNumber?.Trim() ?? string.Empty;
         if (!string.IsNullOrEmpty(license) &&
@@ -128,9 +139,31 @@ public class DoctorsController : Controller
             ModelState.AddModelError(nameof(model.LicenseNumber), "Another doctor already uses this license number.");
         }
 
+        // Same photo rules as patients (size, type, real image bytes).
+        var photoError = await _photos.ValidateAsync(model.Photo);
+        if (photoError is not null)
+        {
+            ModelState.AddModelError(nameof(model.Photo), photoError);
+        }
+
         if (!ModelState.IsValid)
         {
             return View(model);
+        }
+
+        // Photo decision: replace, remove, or keep.
+        var oldPhotoPath = doctor.PhotoPath;
+        string? newPhotoPath = null;
+
+        if (model.Photo is not null && model.Photo.Length > 0)
+        {
+            // Save the new file first. The old one is deleted only after the database update succeeds.
+            newPhotoPath = await _photos.SaveAsync(model.Photo);
+            doctor.PhotoPath = newPhotoPath;
+        }
+        else if (model.RemovePhoto)
+        {
+            doctor.PhotoPath = null;
         }
 
         doctor.Specialty = model.Specialty.Trim();
@@ -144,8 +177,18 @@ public class DoctorsController : Controller
         catch (DbUpdateException ex)
         {
             _logger.LogError(ex, "Updating doctor {DoctorId} failed.", id);
+
+            // Not saved: remove the new file so no orphan stays on disk.
+            _photos.Delete(newPhotoPath);
+
             ModelState.AddModelError(string.Empty, "The doctor profile could not be saved. Please try again.");
             return View(model);
+        }
+
+        // Saved: the old file is no longer referenced.
+        if (!string.Equals(oldPhotoPath, doctor.PhotoPath, StringComparison.Ordinal))
+        {
+            _photos.Delete(oldPhotoPath);
         }
 
         TempData["Success"] = "Doctor profile updated.";

@@ -17,6 +17,14 @@ else
         {
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 shadow-sm">
+                    @if (!string.IsNullOrWhiteSpace(d.PhotoPath))
+                    {
+                        <img src="@d.PhotoPath" alt="Photo of @d.FullName" class="card-img-top" style="height: 200px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 200px;">No photo</div>
+                    }
                     <div class="card-body">
                         <h2 class="h5">@d.FullName</h2>
                         <p class="text-muted mb-2">@d.Specialty</p>

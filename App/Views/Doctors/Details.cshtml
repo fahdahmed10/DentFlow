@@ -10,8 +10,22 @@
     <div class="col-lg-8">
         <div class="card shadow-sm">
             <div class="card-body p-4">
-                <h1 class="h3">@Model.FullName</h1>
-                <p class="text-muted">@Model.Specialty</p>
+               <div class="d-flex gap-4 align-items-start mb-3">
+                    @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+                    {
+                        <img src="@Model.PhotoPath" alt="Photo of @Model.FullName"
+                            class="img-thumbnail" style="width: 140px; height: 140px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="border rounded d-flex align-items-center justify-content-center text-muted"
+                            style="width: 140px; height: 140px;">No photo</div>
+                    }
+                    <div>
+                        <h1 class="h3">@Model.FullName</h1>
+                        <p class="text-muted mb-0">@Model.Specialty</p>
+                    </div>
+                </div>
 
                 <h2 class="h6">About</h2>
                 <p style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(Model.Bio) ? "No biography has been added yet." : Model.Bio)</p>

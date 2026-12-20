@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace App.Models.ViewModels;
 
@@ -8,6 +9,8 @@ public class DoctorListItem
     public string FullName { get; set; } = string.Empty;
     public string Specialty { get; set; } = string.Empty;
     public string? Bio { get; set; }
+
+    public string? PhotoPath { get; set; }
 }
 
 public class DoctorDetailsViewModel
@@ -22,6 +25,8 @@ public class DoctorDetailsViewModel
     public string? LicenseNumber { get; set; }
 
     public bool CanEdit { get; set; }
+
+    public string? PhotoPath { get; set; }
 }
 
 public class DoctorEditViewModel
@@ -42,4 +47,14 @@ public class DoctorEditViewModel
 
     [StringLength(1000, ErrorMessage = "Bio cannot be longer than 1000 characters.")]
     public string? Bio { get; set; }
+
+    // Shown only. The controller re-reads the real path from the database.
+    public string CurrentPhotoPath { get; set; } = string.Empty;
+    public bool HasPhoto => !string.IsNullOrWhiteSpace(CurrentPhotoPath);
+
+    [Display(Name = "Photo")]
+    public IFormFile? Photo { get; set; }
+
+    [Display(Name = "Remove current photo")]
+    public bool RemovePhoto { get; set; }
 }
