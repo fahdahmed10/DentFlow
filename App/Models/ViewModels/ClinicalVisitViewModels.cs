@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
-
+using App.Services;
 namespace App.Models.ViewModels;
 
 public class ClinicalVisitCreateViewModel
@@ -18,7 +18,7 @@ public class ClinicalVisitCreateViewModel
     [Required]
     [Display(Name = "Visit date")]
     [DataType(DataType.DateTime)]
-    public DateTime? VisitDate { get; set; } = DateTime.Now;
+    public DateTime? VisitDate { get; set; } = ClinicTime.Now;
 
     [Required]
     [RegularExpression("^(Consultation|Treatment|FollowUp)$",
