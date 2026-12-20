@@ -1,0 +1,6 @@
+bin/
+obj/
+.env
+# Google service-account keys must never be committed. Keep the key outside the repo;
+# this rule is a safety net in case one is dropped into this folder.
+*.json

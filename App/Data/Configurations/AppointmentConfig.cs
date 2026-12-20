@@ -1,3 +1,4 @@
+using App.Models;
 using App.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,7 +9,16 @@ public class AppointmentConfig : IEntityTypeConfiguration<Appointment>
 {
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
-        builder.ToTable("Appointments");
+        builder.ToTable("Appointments", table =>
+        {
+            table.HasCheckConstraint("CK_Appointments_EndAfterStart", "\"EndAt\" > \"StartAt\"");
+            table.HasCheckConstraint("CK_Appointments_Status",
+                "\"Status\" IN ('Booked', 'Rescheduled', 'Completed', 'Cancelled')");
+            table.HasCheckConstraint("CK_Appointments_CalendarSyncStatus",
+                "\"CalendarSyncStatus\" IN ('NotSynced', 'Synced', 'Failed')");
+        });
+        // The no-double-booking rule (same doctor, overlapping [StartAt, EndAt), not cancelled) is checked
+        // in the booking code before saving, not in the database. The index below keeps that check fast.
         builder.HasKey(a => a.AppointmentId);
 
         builder.Property(a => a.PatientId).IsRequired();
@@ -28,6 +38,14 @@ public class AppointmentConfig : IEntityTypeConfiguration<Appointment>
 
         builder.Property(a => a.ExternalCalendarEventId)
                .HasMaxLength(255);
+
+        builder.Property(a => a.CalendarSyncStatus)
+               .IsRequired()
+               .HasMaxLength(20)
+               .HasDefaultValue(CalendarSyncStatus.NotSynced);
+
+        builder.Property(a => a.CalendarSyncError)
+               .HasMaxLength(500);
 
         builder.HasIndex(a => a.PatientId);
         builder.HasIndex(a => new { a.DoctorId, a.StartAt, a.EndAt });
