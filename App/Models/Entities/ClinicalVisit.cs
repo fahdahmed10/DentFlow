@@ -20,5 +20,7 @@ public class ClinicalVisit
     public DateTime VisitDate { get; set; }
 
     public ICollection<DepartmentDocument> Documents { get; set; } = new List<DepartmentDocument>();
+    public ICollection<Treatment> Treatments {get; set; } = new List<Treatment>(); //this tells the EF
+    //that a clinical visit can have multiple treatments, the word ICollection represents a collection of related objects
 
 }

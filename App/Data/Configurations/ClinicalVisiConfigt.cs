@@ -31,14 +31,14 @@ public class ClinicalVisitConfig : IEntityTypeConfiguration<ClinicalVisit>
         builder.HasIndex(cv => cv.AppointmentId).IsUnique();
 
         builder.HasOne(cv => cv.Patient)
-               .WithMany()
-               .HasForeignKey(cv => cv.PatientId)
-               .OnDelete(DeleteBehavior.Restrict);
+       .WithMany(p => p.ClinicalVisits)
+       .HasForeignKey(cv => cv.PatientId)
+       .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(cv => cv.Doctor)
-               .WithMany()
-               .HasForeignKey(cv => cv.DoctorId)
-               .OnDelete(DeleteBehavior.Restrict);
+       builder.HasOne(cv => cv.Doctor)
+              .WithMany(d => d.ClinicalVisits)
+              .HasForeignKey(cv => cv.DoctorId)
+              .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(cv => cv.Appointment)
                .WithOne()
