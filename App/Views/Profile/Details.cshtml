@@ -1,12 +1,31 @@
+@using App.Services
 @model App.Models.ViewModels.PatientProfileViewModel
+
+@functions {
+    static string StatusBadge(string status) => status switch
+    {
+        "Completed" => "bg-success",
+        "Cancelled" => "bg-secondary",
+        "Rescheduled" => "bg-warning text-dark",
+        _ => "bg-primary"
+    };
+}
 
 @{
     ViewData["Title"] = "Patient profile";
+    var isStaff = User.IsInRole(RoleNames.Admin) ||
+                  User.IsInRole(RoleNames.Receptionist) ||
+                  User.IsInRole(RoleNames.Doctor);
+    var nowUtc = DateTime.UtcNow;
 }
 
+<partial name="~/Views/Appointments/_Messages.cshtml" />
+
 <div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card shadow-sm">
+    <div class="col-lg-10">
+
+        @* ---------- Details card ---------- *@
+        <div class="card shadow-sm mb-4">
             <div class="card-body p-4">
                 <div class="d-flex flex-column flex-sm-row gap-4 align-items-sm-start">
                     @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
@@ -43,16 +62,155 @@
                     </div>
                 </div>
 
-                @* Member 4: add visit history and the Edit button here *@
-                @if (User.IsInRole(RoleNames.Admin) ||
-                     User.IsInRole(RoleNames.Receptionist) ||
-                     User.IsInRole(RoleNames.Doctor))
-                {
-                    <div class="mt-4">
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    @if (Model.CanEdit)
+                    {
+                        <a asp-controller="Patients" asp-action="Edit" asp-route-id="@Model.PatientId"
+                           class="btn btn-primary">Edit patient</a>
+                    }
+                    @if (Model.CanRecordVisit)
+                    {
+                        <a asp-controller="ClinicalVisits" asp-action="Create" asp-route-patientId="@Model.PatientId"
+                           class="btn btn-success">+ Record visit</a>
+                    }
+                    @if (isStaff)
+                    {
                         <a asp-controller="Patients" asp-action="Index" class="btn btn-outline-secondary">Back to patients</a>
-                    </div>
-                }
+                    }
+                </div>
             </div>
+        </div>
+
+        @* ---------- Appointments ---------- *@
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">Upcoming appointments</div>
+            @if (Model.UpcomingAppointments.Count == 0)
+            {
+                <div class="card-body text-muted">No upcoming appointments.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in Model.UpcomingAppointments)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div>@ClinicTime.ToLocal(a.StartAt).ToString("ddd d MMM yyyy, HH:mm") with @a.DoctorName</div>
+                                @if (!string.IsNullOrWhiteSpace(a.Reason))
+                                {
+                                    <div class="text-muted small">@a.Reason</div>
+                                }
+                            </div>
+                            <div>
+                                <span class="badge @StatusBadge(a.Status)">@a.Status</span>
+                                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId"
+                                   class="btn btn-sm btn-outline-secondary ms-2">Open</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">Past appointments</div>
+            @if (Model.PastAppointments.Count == 0)
+            {
+                <div class="card-body text-muted">No past appointments.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in Model.PastAppointments)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div>@ClinicTime.ToLocal(a.StartAt).ToString("ddd d MMM yyyy, HH:mm") with @a.DoctorName</div>
+                                @if (!string.IsNullOrWhiteSpace(a.Reason))
+                                {
+                                    <div class="text-muted small">@a.Reason</div>
+                                }
+                            </div>
+                            <div>
+                                <span class="badge @StatusBadge(a.Status)">@a.Status</span>
+                                @if (Model.CanRecordVisit && !a.HasVisit &&
+                                     a.Status != "Cancelled" && a.StartAt <= nowUtc)
+                                {
+                                    <a asp-controller="ClinicalVisits" asp-action="Create"
+                                       asp-route-appointmentId="@a.AppointmentId"
+                                       class="btn btn-sm btn-success ms-2">Record visit</a>
+                                }
+                                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId"
+                                   class="btn btn-sm btn-outline-secondary ms-2">Open</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        @* ---------- Visit history (newest first) ---------- *@
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">Visit history</div>
+            @if (Model.Visits.Count == 0)
+            {
+                <div class="card-body text-muted">No visits have been recorded yet.</div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var v in Model.Visits)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <strong>@ClinicTime.ToLocal(v.VisitDate).ToString("d MMM yyyy, HH:mm")</strong>
+                                <span>
+                                    <span class="badge bg-info text-dark">@(v.Stage == "FollowUp" ? "Follow-up" : v.Stage)</span>
+                                    @if (isStaff)
+                                    {
+                                        <a asp-controller="ClinicalVisits" asp-action="Details" asp-route-id="@v.VisitId"
+                                           class="btn btn-sm btn-outline-secondary ms-2">Open</a>
+                                    }
+                                </span>
+                            </div>
+                            <div class="text-muted small mb-2">Doctor: @v.DoctorName</div>
+
+                            @if (!string.IsNullOrWhiteSpace(v.Outcome))
+                            {
+                                <div><span class="fw-semibold">Outcome:</span> @v.Outcome</div>
+                            }
+                            @if (Model.CanSeeClinicalNotes && !string.IsNullOrWhiteSpace(v.ClinicalNotes))
+                            {
+                                <div style="white-space: pre-line;"><span class="fw-semibold">Notes:</span> @v.ClinicalNotes</div>
+                            }
+
+                            @if (v.Treatments.Count > 0)
+                            {
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-sm mb-0">
+                                        <thead>
+                                            <tr><th>Procedure</th><th>Tooth</th><th class="text-end">Cost</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var t in v.Treatments)
+                                            {
+                                                <tr>
+                                                    <td>@t.Procedure</td>
+                                                    <td>@(t.ToothNumber?.ToString() ?? "-")</td>
+                                                    <td class="text-end">@t.Cost.ToString("N2")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                        <tfoot>
+                                            <tr><th colspan="2" class="text-end">Total</th><th class="text-end">@v.TotalCost.ToString("N2")</th></tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 </div>

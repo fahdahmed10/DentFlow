@@ -1,5 +1,6 @@
 using App.Data;
 using App.Models;
+using App.Models.Entities;
 using App.Models.ViewModels;
 using App.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -42,12 +43,13 @@ public class ProfileController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
+        // Member 2's ownership helper: a patient can open only their own profile.
         if (!await _patientAccess.CanAccessPatientAsync(User, id))
         {
             return Forbid();
         }
 
-        var patient = await _db.Patients
+        var profile = await _db.Patients
             .AsNoTracking()
             .Where(patient => patient.PatientId == id)
             .Select(patient => new PatientProfileViewModel
@@ -66,6 +68,74 @@ public class ProfileController : Controller
             })
             .SingleOrDefaultAsync();
 
-        return patient is null ? NotFound() : View(patient);
+        if (profile is null)
+        {
+            return NotFound();
+        }
+
+        var isPatient = User.IsInRole(RoleNames.Patient);
+
+        // Role-aware buttons.
+        profile.CanEdit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Receptionist);
+        profile.CanRecordVisit = !isPatient;
+        profile.CanSeeClinicalNotes = !isPatient;
+
+        // Visits with their treatments, newest first.
+        profile.Visits = await _db.Set<ClinicalVisit>()
+            .AsNoTracking()
+            .Where(v => v.PatientId == id)
+            .OrderByDescending(v => v.VisitDate)
+            .Select(v => new ProfileVisitItem
+            {
+                VisitId = v.VisitId,
+                VisitDate = v.VisitDate,
+                Stage = v.Stage,
+                DoctorName = v.Doctor.User.FullName,
+                Outcome = v.Outcome,
+                ClinicalNotes = v.ClinicalNotes,
+                Treatments = v.Treatments
+                    .OrderBy(t => t.TreatmentId)
+                    .Select(t => new ProfileTreatmentItem
+                    {
+                        Procedure = t.Procedure,
+                        ToothNumber = t.ToothNumber,
+                        Notes = t.Notes,
+                        Cost = t.Cost
+                    })
+                    .ToList()
+            })
+            .ToListAsync();
+
+        // Appointments (Member 3's table), read-only here.
+        var appointments = await _db.Set<Appointment>()
+            .AsNoTracking()
+            .Where(a => a.PatientId == id)
+            .OrderBy(a => a.StartAt)
+            .Select(a => new ProfileAppointmentItem
+            {
+                AppointmentId = a.AppointmentId,
+                StartAt = a.StartAt,
+                EndAt = a.EndAt,
+                Status = a.Status,
+                DoctorName = a.Doctor.User.FullName,
+                Reason = a.Reason,
+                HasVisit = _db.Set<ClinicalVisit>().Any(v => v.AppointmentId == a.AppointmentId)
+            })
+            .ToListAsync();
+
+        // Upcoming = still active (Booked/Rescheduled) and not started yet. Everything else is "past".
+        var nowUtc = DateTime.UtcNow;
+
+        profile.UpcomingAppointments = appointments
+            .Where(a => a.StartAt >= nowUtc && AppointmentService.IsActive(a.Status))
+            .OrderBy(a => a.StartAt)
+            .ToList();
+
+        profile.PastAppointments = appointments
+            .Where(a => !(a.StartAt >= nowUtc && AppointmentService.IsActive(a.Status)))
+            .OrderByDescending(a => a.StartAt)
+            .ToList();
+
+        return View(profile);
     }
 }
