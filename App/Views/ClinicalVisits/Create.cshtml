@@ -7,101 +7,200 @@
 
 <div class="container mt-4">
     <h2>Record Clinical Visit</h2>
-    <p class="text-muted">Record a patient's visit and associated treatments.</p>
+    <p class="text-muted">Record the patient's visit details and any treatments performed.</p>
 
     <form asp-action="Create" method="post">
         @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="AppointmentId" />
+
+        @if (Model.AppointmentId.HasValue)
+        {
+            <div class="alert alert-info">This visit will be linked to appointment #@Model.AppointmentId.</div>
+        }
 
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
+        <!-- Patient and Doctor -->
         <div class="card mb-4">
-            <div class="card-header">Visit Information</div>
+            <div class="card-header">
+                <h5 class="mb-0">Visit Information</h5>
+            </div>
+
             <div class="card-body">
-
-                <div class="mb-3">
-                    <label asp-for="PatientId" class="form-label"></label>
-                    <select asp-for="PatientId"
-                            asp-items="Model.PatientOptions"
-                            class="form-select">
-                        <option value="">-- Select Patient --</option>
-                    </select>
-                    <span asp-validation-for="PatientId" class="text-danger"></span>
-                </div>
-
-                @if (!User.IsInRole("Doctor"))
-                {
-                    <div class="mb-3">
-                        <label asp-for="DoctorId" class="form-label"></label>
-                        <select asp-for="DoctorId"
-                                asp-items="Model.DoctorOptions"
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="PatientId" class="form-label"></label>
+                        <select asp-for="PatientId"
+                                asp-items="Model.PatientOptions"
                                 class="form-select">
-                            <option value="">-- Select Doctor --</option>
+                            <option value="">-- Select Patient --</option>
                         </select>
+                        <span asp-validation-for="PatientId" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        @if (User.IsInRole("Doctor"))
+                        {
+                            <label class="form-label">Doctor</label>
+                            <input type="hidden" asp-for="DoctorId" />
+                            <input class="form-control"
+                                   value="@Model.DoctorOptions.FirstOrDefault()?.Text"
+                                   readonly />
+                        }
+                        else
+                        {
+                            <label asp-for="DoctorId" class="form-label"></label>
+                            <select asp-for="DoctorId"
+                                    asp-items="Model.DoctorOptions"
+                                    class="form-select">
+                                <option value="">-- Select Doctor --</option>
+                            </select>
+                        }
+
                         <span asp-validation-for="DoctorId" class="text-danger"></span>
                     </div>
-                }
-                else
-                {
-                    <input type="hidden" asp-for="DoctorId"
-                           value="@Model.DoctorOptions.FirstOrDefault()?.Value" />
-                }
-
-                <div class="mb-3">
-                    <label asp-for="VisitDate" class="form-label"></label>
-                    <input asp-for="VisitDate" type="datetime-local"
-                           class="form-control" />
-                    <span asp-validation-for="VisitDate" class="text-danger"></span>
                 </div>
 
-                <div class="mb-3">
-                    <label asp-for="Stage" class="form-label"></label>
-                    <select asp-for="Stage" class="form-select">
-                        <option value="Consultation">Consultation</option>
-                        <option value="Treatment">Treatment</option>
-                        <option value="FollowUp">Follow-up</option>
-                    </select>
-                    <span asp-validation-for="Stage" class="text-danger"></span>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="VisitDate" class="form-label"></label>
+                        <input asp-for="VisitDate"
+                               type="datetime-local"
+                               class="form-control" />
+                        <span asp-validation-for="VisitDate" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Stage" class="form-label"></label>
+                        <select asp-for="Stage" class="form-select">
+                            <option value="Consultation">Consultation</option>
+                            <option value="Treatment">Treatment</option>
+                            <option value="FollowUp">Follow-up</option>
+                        </select>
+                        <span asp-validation-for="Stage" class="text-danger"></span>
+                    </div>
                 </div>
 
                 <div class="mb-3">
                     <label asp-for="Outcome" class="form-label"></label>
-                    <textarea asp-for="Outcome" class="form-control" rows="2"></textarea>
+                    <textarea asp-for="Outcome"
+                              class="form-control"
+                              rows="2"></textarea>
                     <span asp-validation-for="Outcome" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3">
                     <label asp-for="ClinicalNotes" class="form-label"></label>
-                    <textarea asp-for="ClinicalNotes" class="form-control" rows="4"></textarea>
+                    <textarea asp-for="ClinicalNotes"
+                              class="form-control"
+                              rows="4"></textarea>
                     <span asp-validation-for="ClinicalNotes" class="text-danger"></span>
                 </div>
             </div>
         </div>
 
+        <!-- Treatments -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span>Treatments</span>
-                <button type="button" id="addTreatment"
+                <h5 class="mb-0">Treatments</h5>
+
+                <button type="button"
+                        id="addTreatment"
                         class="btn btn-sm btn-outline-primary">
                     + Add Treatment
                 </button>
             </div>
 
             <div class="card-body">
-                <div id="treatmentsContainer"></div>
-                <p class="text-muted small mt-2">
-                    Add one or more procedures associated with this visit.
+                <p class="text-muted">
+                    Add the procedures performed during this visit.
                 </p>
+
+                <div id="treatmentsContainer">
+                    @for (var i = 0; i < Model.Treatments.Count; i++)
+                    {
+                        <div class="treatment-row border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="treatment-heading mb-0">
+                                    Treatment @(i + 1)
+                                </h6>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger remove-treatment">
+                                    Remove
+                                </button>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Treatments[i].Procedure"
+                                           class="form-label"></label>
+                                    <input asp-for="Treatments[i].Procedure"
+                                           class="form-control" />
+                                    <span asp-validation-for="Treatments[i].Procedure"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Treatments[i].ToothNumber"
+                                           class="form-label"></label>
+                                    <input asp-for="Treatments[i].ToothNumber"
+                                           type="number"
+                                           min="1"
+                                           class="form-control" />
+                                    <span asp-validation-for="Treatments[i].ToothNumber"
+                                          class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Treatments[i].Cost"
+                                           class="form-label"></label>
+                                    <input asp-for="Treatments[i].Cost"
+                                           type="number"
+                                           min="0"
+                                           step="0.01"
+                                           class="form-control" />
+                                    <span asp-validation-for="Treatments[i].Cost"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Treatments[i].Notes"
+                                           class="form-label"></label>
+                                    <textarea asp-for="Treatments[i].Notes"
+                                              class="form-control"
+                                              rows="2"></textarea>
+                                    <span asp-validation-for="Treatments[i].Notes"
+                                          class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            Save Clinical Visit
-        </button>
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary">
+                Save Clinical Visit
+            </button>
 
-        <a asp-controller="Patients" asp-action="Index"
-           class="btn btn-outline-secondary">
-            Cancel
-        </a>
+            <a asp-controller="Patients"
+               asp-action="Index"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+            @if (Model.PatientId.HasValue)
+            {
+                <a asp-controller="Profile" asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-secondary">Cancel</a>
+            }
+            else
+            {
+                <a asp-controller="Patients" asp-action="Index" class="btn btn-secondary">Cancel</a>
+            }
+        </div>
     </form>
 </div>
 
@@ -109,60 +208,99 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-        const container = document.getElementById("treatmentsContainer");
-        const addButton = document.getElementById("addTreatment");
+        document.addEventListener("DOMContentLoaded", function () {
+            const container = document.getElementById("treatmentsContainer");
+            const addButton = document.getElementById("addTreatment");
 
-        let treatmentIndex = 0;
+            // Keep a clean copy of the original row as a template.
+            // This lets us add rows even after all existing rows are removed.
+            const template = container.querySelector(".treatment-row").cloneNode(true);
 
-        function addTreatment() {
-            const index = treatmentIndex++;
+            function updateTreatmentIndexes() {
+                const rows = container.querySelectorAll(".treatment-row");
 
-            const card = document.createElement("div");
-            card.className = "border rounded p-3 mb-3";
+                rows.forEach((row, index) => {
+                    // Update input names, IDs, labels and validation references.
+                    row.querySelectorAll("[name], [id], [for], [data-valmsg-for]")
+                        .forEach(element => {
+                            ["name", "id", "for", "data-valmsg-for"].forEach(attribute => {
+                                const value = element.getAttribute(attribute);
 
-            card.innerHTML = `
-                <div class="d-flex justify-content-between mb-3">
-                    <strong>Treatment #${index + 1}</strong>
-                    <button type="button" class="btn btn-sm btn-outline-danger remove-treatment">
-                        Remove
-                    </button>
-                </div>
+                                if (!value) return;
 
-                <div class="mb-3">
-                    <label class="form-label">Procedure</label>
-                    <input name="Treatments[${index}].Procedure"
-                           class="form-control" required maxlength="200" />
-                </div>
+                                const updatedValue = value
+                                    .replace(/Treatments\[\d+\]/g, `Treatments[${index}]`)
+                                    .replace(/Treatments_\d+__/g, `Treatments_${index}__`);
 
-                <div class="mb-3">
-                    <label class="form-label">Tooth Number</label>
-                    <input name="Treatments[${index}].ToothNumber"
-                           type="number" min="1" class="form-control" />
-                </div>
+                                element.setAttribute(attribute, updatedValue);
+                            });
+                        });
 
-                <div class="mb-3">
-                    <label class="form-label">Notes</label>
-                    <textarea name="Treatments[${index}].Notes"
-                              class="form-control" maxlength="1000"></textarea>
-                </div>
+                    const heading = row.querySelector(".treatment-heading");
 
-                <div class="mb-3">
-                    <label class="form-label">Cost</label>
-                    <input name="Treatments[${index}].Cost"
-                           type="number" min="0" step="0.01"
-                           class="form-control" value="0" required />
-                </div>
-            `;
+                    if (heading) {
+                        heading.textContent = `Treatment ${index + 1}`;
+                    }
+                });
+            }
 
-            card.querySelector(".remove-treatment")
-                .addEventListener("click", () => card.remove());
+            function updateRemoveButtons() {
+                const rows = container.querySelectorAll(".treatment-row");
 
-            container.appendChild(card);
-        }
+                rows.forEach(row => {
+                    const removeButton = row.querySelector(".remove-treatment");
 
-        addButton.addEventListener("click", addTreatment);
+                    // Keep at least one treatment row visible.
+                    removeButton.disabled = rows.length === 1;
+                });
+            }
 
-        // Start with one treatment entry.
-        addTreatment();
+            function addTreatmentRow() {
+                const newRow = template.cloneNode(true);
+
+                // Clear all copied values and validation messages.
+                newRow.querySelectorAll("input, textarea, select").forEach(input => {
+                    if (input.type === "checkbox" || input.type === "radio") {
+                        input.checked = false;
+                    } else {
+                        input.value = "";
+                    }
+                });
+
+                newRow.querySelectorAll(".text-danger").forEach(message => {
+                    message.textContent = "";
+                });
+
+                newRow.querySelectorAll(".input-validation-error").forEach(input => {
+                    input.classList.remove("input-validation-error");
+                });
+
+                container.appendChild(newRow);
+
+                updateTreatmentIndexes();
+                updateRemoveButtons();
+            }
+
+            addButton.addEventListener("click", addTreatmentRow);
+
+            container.addEventListener("click", function (event) {
+                const removeButton = event.target.closest(".remove-treatment");
+
+                if (!removeButton) return;
+
+                const rows = container.querySelectorAll(".treatment-row");
+
+                if (rows.length <= 1) return;
+
+                removeButton.closest(".treatment-row").remove();
+
+                // Important: renumber all remaining rows after removal.
+                updateTreatmentIndexes();
+                updateRemoveButtons();
+            });
+
+            updateTreatmentIndexes();
+            updateRemoveButtons();
+        });
     </script>
 }

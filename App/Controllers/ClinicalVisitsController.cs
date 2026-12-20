@@ -1,4 +1,3 @@
-
 using App.Data;
 using App.Models;
 using App.Models.Entities;
@@ -21,14 +20,49 @@ public class ClinicalVisitsController : Controller
         _db = db;
     }
 
-    // GET: /ClinicalVisits/Create
+    // GET: /ClinicalVisits/Create?patientId=3  or  /ClinicalVisits/Create?appointmentId=7
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? patientId, int? appointmentId)
     {
         var model = new ClinicalVisitCreateViewModel
         {
             Treatments = [new TreatmentInputViewModel()]
         };
+
+        if (appointmentId.HasValue)
+        {
+            var appointment = await _db.Set<Appointment>()
+                .AsNoTracking()
+                .Include(a => a.Doctor)
+                .SingleOrDefaultAsync(a => a.AppointmentId == appointmentId.Value);
+
+            if (appointment is null)
+            {
+                return NotFound();
+            }
+
+            // A doctor may record visits only for their own appointments.
+            if (User.IsInRole(RoleNames.Doctor) && appointment.Doctor.UserId != User.GetUserId())
+            {
+                return Forbid();
+            }
+
+            if (appointment.Status == AppointmentStatus.Cancelled)
+            {
+                TempData["Error"] = "A cancelled appointment cannot have a visit.";
+                return RedirectToAction("Details", "Profile", new { id = appointment.PatientId });
+            }
+
+            // Pre-fill the form from the appointment (times are stored in UTC, the form uses clinic time).
+            model.AppointmentId = appointment.AppointmentId;
+            model.PatientId = appointment.PatientId;
+            model.DoctorId = appointment.DoctorId;
+            model.VisitDate = ClinicTime.ToLocal(appointment.StartAt);
+        }
+        else if (patientId.HasValue)
+        {
+            model.PatientId = patientId;
+        }
 
         await PopulateOptionsAsync(model);
 
@@ -45,7 +79,7 @@ public class ClinicalVisitsController : Controller
 
         if (isDoctor)
         {
-            // A doctor must use their own linked Doctor record.
+            // A doctor must use their own linked Doctor record (never trust the form for this).
             var userId = User.GetUserId();
 
             doctorId = await _db.Set<Doctor>()
@@ -63,61 +97,66 @@ public class ClinicalVisitsController : Controller
             doctorId = model.DoctorId;
         }
 
-        // Validate that the selected patient exists.
         var patientExists = model.PatientId.HasValue &&
             await _db.Patients.AnyAsync(p => p.PatientId == model.PatientId.Value);
 
         if (!patientExists)
         {
-            ModelState.AddModelError(nameof(model.PatientId),
-                "Please select a valid patient.");
+            ModelState.AddModelError(nameof(model.PatientId), "Please select a valid patient.");
         }
 
-        // Validate that the selected doctor exists.
         var doctorExists = doctorId.HasValue &&
             await _db.Set<Doctor>().AnyAsync(d => d.DoctorId == doctorId.Value);
 
         if (!doctorExists)
         {
-            ModelState.AddModelError(nameof(model.DoctorId),
-                "Please select a valid doctor.");
+            ModelState.AddModelError(nameof(model.DoctorId), "Please select a valid doctor.");
         }
 
-        // An appointment must belong to the same patient and doctor.
-        if (model.AppointmentId.HasValue &&
-            patientExists && doctorExists)
+        // A clock time skipped by daylight saving does not exist.
+        if (model.VisitDate.HasValue && !ClinicTime.Exists(model.VisitDate.Value))
         {
-            var appointmentMatches = await _db.Set<Appointment>()
-                .AnyAsync(a =>
+            ModelState.AddModelError(nameof(model.VisitDate), "This time does not exist (daylight saving change).");
+        }
+
+        if (model.AppointmentId.HasValue && patientExists && doctorExists)
+        {
+            var appointment = await _db.Set<Appointment>()
+                .AsNoTracking()
+                .SingleOrDefaultAsync(a =>
                     a.AppointmentId == model.AppointmentId.Value &&
                     a.PatientId == model.PatientId!.Value &&
                     a.DoctorId == doctorId!.Value);
 
-            if (!appointmentMatches)
+            // string.Empty = shown in the form's summary. AppointmentId is a hidden field, so an
+            // error attached to it would never be visible to the user.
+            if (appointment is null)
             {
-                ModelState.AddModelError(nameof(model.AppointmentId),
+                ModelState.AddModelError(string.Empty,
                     "The selected appointment does not match this patient and doctor.");
+            }
+            else if (appointment.Status == AppointmentStatus.Cancelled)
+            {
+                ModelState.AddModelError(string.Empty, "A cancelled appointment cannot have a visit.");
+            }
+            else if (await _db.Set<ClinicalVisit>().AnyAsync(v => v.AppointmentId == model.AppointmentId.Value))
+            {
+                ModelState.AddModelError(string.Empty, "A visit has already been recorded for this appointment.");
             }
         }
 
-        // Additional treatment validation.
         for (var i = 0; i < model.Treatments.Count; i++)
         {
             var treatment = model.Treatments[i];
 
-            if (treatment.ToothNumber.HasValue &&
-                treatment.ToothNumber.Value <= 0)
+            if (treatment.ToothNumber.HasValue && treatment.ToothNumber.Value <= 0)
             {
-                ModelState.AddModelError(
-                    $"Treatments[{i}].ToothNumber",
-                    "Tooth number must be greater than zero.");
+                ModelState.AddModelError($"Treatments[{i}].ToothNumber", "Tooth number must be greater than zero.");
             }
 
             if (treatment.Cost < 0)
             {
-                ModelState.AddModelError(
-                    $"Treatments[{i}].Cost",
-                    "Treatment cost cannot be negative.");
+                ModelState.AddModelError($"Treatments[{i}].Cost", "Treatment cost cannot be negative.");
             }
         }
 
@@ -127,17 +166,17 @@ public class ClinicalVisitsController : Controller
             return View(model);
         }
 
-        // Convert the form model into the database entity.
         var visit = new ClinicalVisit
         {
             PatientId = model.PatientId!.Value,
             DoctorId = doctorId!.Value,
             AppointmentId = model.AppointmentId,
-            VisitDate = model.VisitDate!.Value,
+            VisitDate = ClinicTime.ToUtc(model.VisitDate!.Value),   // local time typed -> UTC for the database
             Stage = model.Stage,
             Outcome = model.Outcome?.Trim(),
             ClinicalNotes = model.ClinicalNotes?.Trim(),
 
+            // Treatments are saved together with the visit in one transaction (SaveChanges below).
             Treatments = model.Treatments.Select(t => new Treatment
             {
                 Procedure = t.Procedure.Trim(),
@@ -185,22 +224,16 @@ public class ClinicalVisitsController : Controller
         }
 
         // Doctors may view only their own visits.
-        if (User.IsInRole(RoleNames.Doctor))
+        if (User.IsInRole(RoleNames.Doctor) && visit.Doctor.UserId != User.GetUserId())
         {
-            var userId = User.GetUserId();
-
-            if (visit.Doctor.UserId != userId)
-            {
-                return Forbid();
-            }
+            return Forbid();
         }
 
         return View(visit);
     }
 
-    // Populate dropdowns when displaying or redisplaying the form.
-    private async Task PopulateOptionsAsync(
-        ClinicalVisitCreateViewModel model)
+    // Fill the dropdowns when showing or re-showing the form.
+    private async Task PopulateOptionsAsync(ClinicalVisitCreateViewModel model)
     {
         model.PatientOptions = await _db.Patients
             .AsNoTracking()
@@ -214,48 +247,43 @@ public class ClinicalVisitsController : Controller
             .ToListAsync();
 
         if (User.IsInRole(RoleNames.Doctor))
-    {
-        var userId = User.GetUserId();
-
-        var ownDoctor = await _db.Set<Doctor>()
-            .AsNoTracking()
-            .Where(d => d.UserId == userId)
-            .Select(d => new
-            {
-                d.DoctorId,
-                DoctorName = d.User.FullName
-            })
-            .SingleOrDefaultAsync();
-
-        if (ownDoctor != null)
         {
-            model.DoctorId = ownDoctor.DoctorId;
+            var userId = User.GetUserId();
 
-            model.DoctorOptions =
-            [
-                new SelectListItem
-                {
-                    Value = ownDoctor.DoctorId.ToString(),
-                    Text = ownDoctor.DoctorName
-                }
-            ];
+            var ownDoctor = await _db.Set<Doctor>()
+                .AsNoTracking()
+                .Where(d => d.UserId == userId)
+                .Select(d => new { d.DoctorId, DoctorName = d.User.FullName })
+                .SingleOrDefaultAsync();
+
+            if (ownDoctor != null)
+            {
+                model.DoctorId = ownDoctor.DoctorId;
+                model.DoctorOptions =
+                [
+                    new SelectListItem
+                    {
+                        Value = ownDoctor.DoctorId.ToString(),
+                        Text = ownDoctor.DoctorName
+                    }
+                ];
+            }
+            else
+            {
+                model.DoctorOptions = [];
+            }
         }
         else
         {
-            model.DoctorOptions = [];
+            model.DoctorOptions = await _db.Set<Doctor>()
+                .AsNoTracking()
+                .OrderBy(d => d.User.FullName)
+                .Select(d => new SelectListItem
+                {
+                    Value = d.DoctorId.ToString(),
+                    Text = d.User.FullName
+                })
+                .ToListAsync();
         }
     }
-    else
-    {
-        model.DoctorOptions = await _db.Set<Doctor>()
-            .AsNoTracking()
-            .OrderBy(d => d.User.FullName)
-            .Select(d => new SelectListItem
-            {
-                Value = d.DoctorId.ToString(),
-                Text = d.User.FullName
-            })
-            .ToListAsync();
-    }
-        }
 }
