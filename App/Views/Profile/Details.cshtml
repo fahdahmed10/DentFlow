@@ -195,7 +195,14 @@
                                 <div class="table-responsive mt-2">
                                     <table class="table table-sm mb-0">
                                         <thead>
-                                            <tr><th>Procedure</th><th>Tooth</th><th class="text-end">Cost</th></tr>
+                                            <tr>
+                                                <th>Procedure</th>
+                                                <th>Tooth</th>
+                                                @if (v.CanSeeCost)
+                                                {
+                                                    <th class="text-end">Cost</th>
+                                                }
+                                            </tr>
                                         </thead>
                                         <tbody>
                                             @foreach (var t in v.Treatments)
@@ -203,13 +210,19 @@
                                                 <tr>
                                                     <td>@t.Procedure</td>
                                                     <td>@(t.ToothNumber?.ToString() ?? "-")</td>
-                                                    <td class="text-end">@t.Cost.ToString("N2")</td>
+                                                    @if (v.CanSeeCost)
+                                                    {
+                                                        <td class="text-end">@t.Cost.ToString("N2")</td>
+                                                    }
                                                 </tr>
                                             }
                                         </tbody>
-                                        <tfoot>
-                                            <tr><th colspan="2" class="text-end">Total</th><th class="text-end">@v.TotalCost.ToString("N2")</th></tr>
-                                        </tfoot>
+                                        @if (v.CanSeeCost)
+                                        {
+                                            <tfoot>
+                                                <tr><th colspan="2" class="text-end">Total</th><th class="text-end">@v.TotalCost.ToString("N2")</th></tr>
+                                            </tfoot>
+                                        }
                                     </table>
                                 </div>
                             }

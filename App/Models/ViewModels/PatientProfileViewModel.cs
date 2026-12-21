@@ -28,6 +28,7 @@ public class ProfileVisitItem
     public DateTime VisitDate { get; set; }          // UTC from the database
     public string Stage { get; set; } = string.Empty;
     public string DoctorName { get; set; } = string.Empty;
+    public bool CanSeeCost { get; set; }
     public string? Outcome { get; set; }
     public string? ClinicalNotes { get; set; }
     public List<ProfileTreatmentItem> Treatments { get; set; } = [];
