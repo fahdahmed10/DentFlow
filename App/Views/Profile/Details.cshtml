@@ -68,6 +68,10 @@
                         <a asp-controller="Patients" asp-action="Edit" asp-route-id="@Model.PatientId"
                            class="btn btn-primary">Edit patient</a>
                     }
+                    @if (User.IsInRole(RoleNames.Patient))
+                    {
+                        <a asp-controller="MyAccount" asp-action="Index" class="btn btn-primary">Change photo or contact details</a>
+                    }
                     @if (Model.CanRecordVisit)
                     {
                         <a asp-controller="ClinicalVisits" asp-action="Create" asp-route-patientId="@Model.PatientId"

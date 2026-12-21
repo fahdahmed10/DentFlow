@@ -9,6 +9,8 @@ public class ApplicationUser
     public bool IsActive { get; set; } = true;
     // True while a staff account request waits for admin approval. A pending user is never active.
     public bool IsPending { get; set; }
+    // Photo for staff accounts, including doctors (patients keep it on their patient record).
+    public string? PhotoPath { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public int FailedLoginCount { get; set; }

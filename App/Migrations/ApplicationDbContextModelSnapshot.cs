@@ -64,6 +64,10 @@ namespace App.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("PhotoPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
 
@@ -323,9 +327,6 @@ namespace App.Migrations
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
-
-                    b.Property<string>("PhotoPath")
-                        .HasColumnType("text");
 
                     b.Property<string>("Specialty")
                         .IsRequired()
