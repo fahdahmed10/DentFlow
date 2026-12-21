@@ -25,6 +25,7 @@ public class DoctorDetailsViewModel
     public string? LicenseNumber { get; set; }
 
     public bool CanEdit { get; set; }
+    public bool IsOwnProfile { get; set; }
 
     public string? PhotoPath { get; set; }
 }

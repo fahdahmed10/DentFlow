@@ -22,6 +22,7 @@ public class ClinicalVisitsController : Controller
 
     // GET: /ClinicalVisits/Create?patientId=3  or  /ClinicalVisits/Create?appointmentId=7
     [HttpGet]
+    [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Doctor)]
     public async Task<IActionResult> Create(int? patientId, int? appointmentId)
     {
     if (!appointmentId.HasValue)
@@ -167,11 +168,7 @@ public class ClinicalVisitsController : Controller
         {
             var treatment = model.Treatments[i];
 
-            if (treatment.ToothNumber.HasValue && treatment.ToothNumber.Value <= 0)
-            {
-                ModelState.AddModelError($"Treatments[{i}].ToothNumber", "Tooth number must be greater than zero.");
-            }
-
+        
             if (treatment.Cost < 0)
             {
                 ModelState.AddModelError($"Treatments[{i}].Cost", "Treatment cost cannot be negative.");

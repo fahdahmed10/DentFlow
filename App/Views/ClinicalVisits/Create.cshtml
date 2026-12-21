@@ -144,10 +144,12 @@
                                 <div class="col-md-6 mb-3">
                                     <label asp-for="Treatments[i].ToothNumber"
                                            class="form-label"></label>
-                                    <input asp-for="Treatments[i].ToothNumber"
+                                         <input asp-for="Treatments[i].ToothNumber"
                                            type="number"
-                                           min="1"
+                                           min="11"
+                                           max="85"
                                            class="form-control" />
+                                    <div class="form-text">FDI: 11-48 adult, 51-85 baby teeth.</div>
                                     <span asp-validation-for="Treatments[i].ToothNumber"
                                           class="text-danger"></span>
                                 </div>

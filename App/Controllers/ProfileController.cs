@@ -77,7 +77,7 @@ public class ProfileController : Controller
 
         // Role-aware buttons.
         profile.CanEdit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Receptionist);
-        profile.CanRecordVisit = !isPatient;
+        profile.CanRecordVisit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Doctor);
         profile.CanSeeClinicalNotes = !isPatient;
 
         // Visits with their treatments, newest first.
