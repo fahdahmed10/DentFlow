@@ -9,7 +9,7 @@ public class Treatment
     
     public String Procedure {get; set;} = string.Empty;  //stores the name of the procedure
 
-    public int? ToothNumber {get; set;} //we should agree on the dental numbering convention before adding a numerical range constraint
+    public int? ToothNumber {get; set;} // FDI numbering: 11-48 permanent, 51-85 primary
 
     public string? Notes {get; set;} //this adds information about the procedure
     
