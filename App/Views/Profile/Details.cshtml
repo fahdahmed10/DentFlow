@@ -68,11 +68,6 @@
                         <a asp-controller="Patients" asp-action="Edit" asp-route-id="@Model.PatientId"
                            class="btn btn-primary">Edit patient</a>
                     }
-                    @if (Model.CanRecordVisit)
-                    {
-                        <a asp-controller="ClinicalVisits" asp-action="Create" asp-route-patientId="@Model.PatientId"
-                           class="btn btn-success">+ Record visit</a>
-                    }
                     <a asp-controller="Documents" asp-action="Index" asp-route-patientId="@Model.PatientId"
                        class="btn btn-outline-primary">Files</a>
                     @if (isStaff)

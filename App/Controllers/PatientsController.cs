@@ -36,7 +36,14 @@ public class PatientsController : Controller
     {
         const int pageSize = 10;
 
-        var totalPatients = await _db.Patients.CountAsync();
+        IQueryable<Patient> query = _db.Patients;
+
+        if (User.IsInRole(RoleNames.Doctor))
+        {
+            query = query.ServedByDoctor(User.GetUserId());
+        }
+
+        var totalPatients = await query.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalPatients / (double)pageSize));
 
         // A user can type any number in the URL (?page=-5 or ?page=999): keep it inside 1..totalPages.
@@ -44,7 +51,7 @@ public class PatientsController : Controller
 
         // Skip + Take = pagination. Page 3 with size 10 means: skip the first 20 rows, take the next 10.
         // EF Core turns this into SQL (ORDER BY ... OFFSET 20 LIMIT 10), so only 10 rows leave the database.
-        var patients = await _db.Patients
+        var patients = await query
             .AsNoTracking()                          // read-only list, no need for EF change tracking
             .OrderByDescending(p => p.PatientId)     // newest first: a just-registered patient shows on page 1
             .Skip((page - 1) * pageSize)

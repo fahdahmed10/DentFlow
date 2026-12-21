@@ -56,6 +56,19 @@ public class AppointmentService
             .OrderBy(a => a.StartAt)
             .FirstOrDefaultAsync();
     }
+    
+    public Task<Appointment?> FindPatientOverlapAsync(int patientId, DateTime startUtc, DateTime endUtc, int? ignoreAppointmentId = null)
+    {
+        return _db.Set<Appointment>()
+            .AsNoTracking()
+            .Where(a => a.PatientId == patientId
+                        && a.Status != AppointmentStatus.Cancelled
+                        && a.AppointmentId != ignoreAppointmentId
+                        && a.StartAt < endUtc
+                        && startUtc < a.EndAt)
+            .OrderBy(a => a.StartAt)
+            .FirstOrDefaultAsync();
+    }
 
     // ---------- Google Calendar sync ----------
 

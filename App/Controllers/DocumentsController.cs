@@ -63,6 +63,7 @@ public class DocumentsController : Controller
     [RequestSizeLimit(DocumentStorage.MaxBytes + 1024 * 1024)]
     public async Task<IActionResult> Upload(int patientId, int? visitId, string documentType, IFormFile? file)
     {
+        if (!await _access.CanAccessPatientAsync(User, patientId)) return Forbid();
         if (!await _db.Patients.AnyAsync(p => p.PatientId == patientId)) return NotFound();
 
         // A visit id from the form must belong to this patient.
