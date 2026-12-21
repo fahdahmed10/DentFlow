@@ -167,11 +167,7 @@ public class ClinicalVisitsController : Controller
         {
             var treatment = model.Treatments[i];
 
-            if (treatment.ToothNumber.HasValue && treatment.ToothNumber.Value <= 0)
-            {
-                ModelState.AddModelError($"Treatments[{i}].ToothNumber", "Tooth number must be greater than zero.");
-            }
-
+        
             if (treatment.Cost < 0)
             {
                 ModelState.AddModelError($"Treatments[{i}].Cost", "Treatment cost cannot be negative.");

@@ -15,6 +15,12 @@ public class TreatmentConfig : IEntityTypeConfiguration<Treatment>
                 "CK_Treatments_Cost_NonNegative",
                 "\"Cost\" >= 0"
             );
+            table.HasCheckConstraint(
+                "CK_Treatments_ToothNumber_Fdi",
+                "\"ToothNumber\" IS NULL " +
+                "OR (\"ToothNumber\" / 10 BETWEEN 1 AND 4 AND \"ToothNumber\" % 10 BETWEEN 1 AND 8) " +
+                "OR (\"ToothNumber\" / 10 BETWEEN 5 AND 8 AND \"ToothNumber\" % 10 BETWEEN 1 AND 5)"
+            );
         });
 
         builder.HasKey(t => t.TreatmentId);

@@ -55,7 +55,9 @@ public class TreatmentInputViewModel
     public string Procedure { get; set; } = string.Empty;
 
     [Display(Name = "Tooth number")]
-    public int? ToothNumber { get; set; }
+    [RegularExpression("^([1-4][1-8]|[5-8][1-5])$",
+        ErrorMessage = "Enter a valid FDI tooth number (11-48 adult, 51-85 baby teeth).")]
+    public int? ToothNumber { get; set; } //it stays optional here since a consultation may not involve a tooth
 
     [StringLength(1000)]
     public string? Notes { get; set; }
