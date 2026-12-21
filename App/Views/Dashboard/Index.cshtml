@@ -6,17 +6,75 @@
     {
         ("Appointments by status", "Appointments", Model.AppointmentsByStatus),
         ("Visits per month", "Visits", Model.VisitsByMonth),
+        ("Treatment revenue per month", "Treatments", Model.RevenueByMonth),
+        ("Most common treatments", "Times", Model.Treatments),
         ("Patients per doctor", "Patients", Model.PatientsPerDoctor),
-        ("Most common treatments", "Times", Model.Treatments)
+        ("Inquiries by status", "Inquiries", Model.InquiriesByStatus)
     };
+    var maxDoctorTotal = Math.Max(1, Model.AppointmentsPerDoctor.Select(d => d.Total).DefaultIfEmpty().Max());
 }
 
 <h1 class="h3 mb-3">Dashboard</h1>
+
 <div class="row g-3 mb-3">
-    @foreach (var (label, value) in new[] { ("Patients", Model.Patients), ("Active doctors", Model.Doctors), ("New inquiries", Model.NewInquiries) })
+    @foreach (var c in Model.Cards)
     {
-        <div class="col-sm-4">
-            <div class="card card-body"><div class="h2 mb-0">@value</div><div>@label</div></div>
+        <div class="col-6 col-lg-3">
+            <div class="card card-body h-100 @(c.Tone == "" ? "" : $"border-{c.Tone} border-2")">
+                <div class="h2 mb-0">@c.Value</div>
+                <div>@c.Label</div>
+                @if (c.Hint is not null) { <div class="small text-secondary">@c.Hint</div> }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card card-body mb-3">
+    <h2 class="h5">Appointments per doctor</h2>
+    @if (Model.AppointmentsPerDoctor.Count == 0)
+    {
+        <p class="mb-0">No data yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Doctor</th>
+                        <th class="text-end">Completed</th>
+                        <th class="text-end">Cancelled</th>
+                        <th class="text-end">Upcoming</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Cancelled %</th>
+                        <th class="w-25" aria-hidden="true"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model.AppointmentsPerDoctor)
+                    {
+                        <tr>
+                            <td class="text-break">@d.Doctor@if (!d.Active) { <span class="badge text-bg-secondary ms-1">inactive</span> }</td>
+                            <td class="text-end">@d.Completed</td>
+                            <td class="text-end">@d.Cancelled</td>
+                            <td class="text-end">@d.Upcoming</td>
+                            <td class="text-end">@d.Total</td>
+                            <td class="text-end">@d.CancellationRate%</td>
+                            <td aria-hidden="true"><div class="stat-bar" style="width: @(d.Total * 100 / maxDoctorTotal)%"></div></td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="fw-semibold">
+                        <td>All doctors</td>
+                        <td class="text-end">@Model.AppointmentsPerDoctor.Sum(d => d.Completed)</td>
+                        <td class="text-end">@Model.AppointmentsPerDoctor.Sum(d => d.Cancelled)</td>
+                        <td class="text-end">@Model.AppointmentsPerDoctor.Sum(d => d.Upcoming)</td>
+                        <td class="text-end">@Model.AppointmentsPerDoctor.Sum(d => d.Total)</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
         </div>
     }
 </div>
