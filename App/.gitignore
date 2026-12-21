@@ -5,5 +5,6 @@ obj/
 secrets/
 *credentials*.json
 *-key.json
+sturdy-willow-518415-g7-*.json
 # Patient photos uploaded at runtime (never commit these)
 wwwroot/uploads/
