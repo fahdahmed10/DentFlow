@@ -8,6 +8,13 @@ public interface ICalendarService
     // False when no Google settings are configured: the app works, but nothing is sent to Google.
     bool IsEnabled { get; }
 
+    // The Google account doctors must share their calendar with; null when sync is switched off.
+    string? ServiceAccountEmail { get; }
+
+    // Checks that events can be written to this calendar. Throws CalendarSyncException when they cannot.
+    // Changes nothing in Google.
+    Task CheckAccessAsync(string calendarId, CancellationToken cancellationToken = default);
+
     // Returns the new event's id (store it in Appointment.ExternalCalendarEventId),
     // or null when sync is switched off.
     Task<string?> CreateEventAsync(CalendarEventDetails details, CancellationToken cancellationToken = default);

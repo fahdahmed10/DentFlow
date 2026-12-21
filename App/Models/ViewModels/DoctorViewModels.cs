@@ -49,6 +49,14 @@ public class DoctorEditViewModel
     [StringLength(1000, ErrorMessage = "Bio cannot be longer than 1000 characters.")]
     public string? Bio { get; set; }
 
+    // Empty = the doctor uses the clinic's default calendar.
+    [StringLength(255, ErrorMessage = "Calendar ID cannot be longer than 255 characters.")]
+    [Display(Name = "Google Calendar ID")]
+    public string? CalendarId { get; set; }
+
+    // Shown only: the account the doctor must share the calendar with (null when sync is off).
+    public string? CalendarServiceAccount { get; set; }
+
     // Shown only. The controller re-reads the real path from the database.
     public string CurrentPhotoPath { get; set; } = string.Empty;
     public bool HasPhoto => !string.IsNullOrWhiteSpace(CurrentPhotoPath);

@@ -6,6 +6,11 @@ public sealed class DisabledCalendarService : ICalendarService
 {
     public bool IsEnabled => false;
 
+    public string? ServiceAccountEmail => null;
+
+    public Task CheckAccessAsync(string calendarId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
     public Task<string?> CreateEventAsync(CalendarEventDetails details, CancellationToken cancellationToken = default) =>
         Task.FromResult<string?>(null);
 

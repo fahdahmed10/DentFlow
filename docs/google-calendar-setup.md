@@ -63,4 +63,14 @@ It creates an event tomorrow at 10:00, pauses so you can see it in Google Calend
 ## 5. For the team
 
 The key is shared privately (not in git). In the app, when no key is configured the calendar sync is switched off and booking still works, so teammates can run the app without it.
-Each doctor can later get their own calendar (`Doctors.ExternalCalendarId`); otherwise the default `GOOGLE_CALENDAR_ID` is used.
+
+## 6. One calendar per doctor
+
+Repeat this for each doctor:
+
+1. In the doctor's Google account, create a calendar (or use an existing one) and share it with the service account email, as in step 3.
+2. Copy its **Calendar ID**. For an account's main calendar this is the Gmail address.
+3. In DentFlow, sign in as Admin: **Doctors → the doctor → Edit profile → Google Calendar ID** → paste → **Save**.
+
+Saving checks that the app may write to the calendar, then moves the doctor's open appointments there. Completed ones stay in the old calendar.
+It is stored in `Doctors.ExternalCalendarId`. A doctor without one uses the default `GOOGLE_CALENDAR_ID`.
