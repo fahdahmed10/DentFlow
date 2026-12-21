@@ -3,7 +3,9 @@
 @{
     ViewData["Title"] = "Files";
     var canUpload = !User.IsInRole(RoleNames.Patient);
-    var canDelete = User.IsInRole(RoleNames.Admin);
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    // Staff can change the files they uploaded themselves; an admin can change any file.
+    var currentUserId = canUpload ? User.GetUserId() : string.Empty;
 }
 
 <partial name="~/Views/Appointments/_Messages.cshtml" />
@@ -63,8 +65,9 @@ else
                         <td>@ClinicTime.ToLocal(d.UploadedAt).ToString("d MMM yyyy") by @d.UploadedBy.FullName</td>
                         <td class="text-end text-nowrap">
                             <a asp-action="Download" asp-route-id="@d.DocumentId" class="btn btn-sm btn-outline-secondary">Download</a>
-                            @if (canDelete)
+                            @if (canUpload && (isAdmin || d.UploadedById == currentUserId))
                             {
+                                <a asp-action="Edit" asp-route-id="@d.DocumentId" class="btn btn-sm btn-outline-primary">Edit / replace</a>
                                 <form asp-action="Delete" asp-route-id="@d.DocumentId" method="post" class="d-inline"
                                       onsubmit="return confirm('Delete this file permanently?');">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
