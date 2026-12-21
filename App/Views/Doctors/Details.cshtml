@@ -45,6 +45,10 @@
                     {
                         <a asp-action="Edit" asp-route-id="@Model.DoctorId" class="btn btn-primary">Edit profile</a>
                     }
+                    @if (Model.IsOwnProfile)
+                    {
+                        <a asp-controller="MyAccount" asp-action="Index" class="btn btn-primary">Change photo or bio</a>
+                    }                    
                     <a asp-action="Index" class="btn btn-outline-secondary">Back to doctors</a>
                 </div>
             </div>

@@ -49,6 +49,8 @@ public class DoctorsController : Controller
     // GET /Doctors/Details/3
     public async Task<IActionResult> Details(int id)
     {
+        var userId = User.GetUserId();
+
         var doctor = await _db.Set<Doctor>()
             .AsNoTracking()
             .Where(d => d.DoctorId == id)
@@ -60,7 +62,8 @@ public class DoctorsController : Controller
                 Bio = d.Bio,
                 PhotoPath = d.User.PhotoPath,
                 Email = d.User.Email,
-                LicenseNumber = d.LicenseNumber
+                LicenseNumber = d.LicenseNumber,
+                IsOwnProfile = d.UserId == userId
             })
             .SingleOrDefaultAsync();
 
