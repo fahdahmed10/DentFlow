@@ -1,45 +1,55 @@
-html {
-  font-size: 14px;
+:root {
+  --clinic-deep: #0f4c5c;
+  --clinic-teal: #12708a;
+  --clinic-mist: #f3f8f8;
+  --clinic-line: #d5e5e7;
+  --bs-body-bg: var(--clinic-mist);
+  --bs-body-color: #17262b;
+  --bs-link-color: var(--clinic-teal);
+  --bs-link-color-rgb: 18, 112, 138;
+  --bs-link-hover-color: var(--clinic-deep);
+  --bs-link-hover-color-rgb: 15, 76, 92;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+html { font-size: 15px; }
+@media (min-width: 768px) { html { font-size: 16px; } }
+
+body { min-height: 100vh; display: flex; flex-direction: column; }
+
+h1, h2, h3 { color: var(--clinic-deep); }
+
+.site-nav { background: var(--clinic-deep); }
+.site-nav .nav-link.active { font-weight: 600; box-shadow: inset 0 -2px 0 #8fd3d6; }
+.site-footer { border-top: 1px solid var(--clinic-line); padding: 1.25rem 0; color: #526a70; }
+
+.card { border-color: var(--clinic-line); }
+
+.btn-primary {
+  --bs-btn-bg: var(--clinic-teal);
+  --bs-btn-border-color: var(--clinic-teal);
+  --bs-btn-hover-bg: var(--clinic-deep);
+  --bs-btn-hover-border-color: var(--clinic-deep);
+  --bs-btn-active-bg: var(--clinic-deep);
+  --bs-btn-active-border-color: var(--clinic-deep);
+  --bs-btn-disabled-bg: var(--clinic-teal);
+  --bs-btn-disabled-border-color: var(--clinic-teal);
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.btn:focus-visible, .nav-link:focus-visible, .form-control:focus, .form-select:focus {
+  box-shadow: 0 0 0 .2rem #fff, 0 0 0 .35rem #258cfb;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
-}
+/* Home page */
+.hero { padding: 2rem 0 3rem; }
+.hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 700; line-height: 1.1; }
+.journey { border-left: 3px solid var(--clinic-teal); padding-left: 2.25rem; margin: 0; }
+.journey li { padding: .6rem 0; }
 
-body {
-  margin-bottom: 60px;
-}
-
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
-}
-
+/* Dashboard bars */
+.stat-bar { height: .5rem; background: var(--clinic-teal); border-radius: 2px; }
 
 /* Patients table: round photo thumbnail, or a grey circle with the initial when there is no photo */
-.patient-thumb {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-
+.patient-thumb { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: block; }
 .patient-thumb-empty {
   display: flex;
   align-items: center;

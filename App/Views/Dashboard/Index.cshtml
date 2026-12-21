@@ -1,0 +1,61 @@
+@using App.Models.ViewModels
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var tables = new[]
+    {
+        ("Appointments by status", "Appointments", Model.AppointmentsByStatus),
+        ("Visits per month", "Visits", Model.VisitsByMonth),
+        ("Patients per doctor", "Patients", Model.PatientsPerDoctor),
+        ("Most common treatments", "Times", Model.Treatments)
+    };
+}
+
+<h1 class="h3 mb-3">Dashboard</h1>
+<div class="row g-3 mb-3">
+    @foreach (var (label, value) in new[] { ("Patients", Model.Patients), ("Active doctors", Model.Doctors), ("New inquiries", Model.NewInquiries) })
+    {
+        <div class="col-sm-4">
+            <div class="card card-body"><div class="h2 mb-0">@value</div><div>@label</div></div>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    @foreach (var (title, unit, rows) in tables)
+    {
+        var max = Math.Max(1, rows.Select(r => r.Count).DefaultIfEmpty().Max());
+        var hasTotal = rows.Any(r => r.Total is not null);
+        <div class="col-lg-6">
+            <div class="card card-body h-100">
+                <h2 class="h5">@title</h2>
+                @if (rows.Count == 0)
+                {
+                    <p class="mb-0">No data yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th><th class="w-25"></th><th class="text-end">@unit</th>
+                                @if (hasTotal) { <th class="text-end">Total cost</th> }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in rows)
+                            {
+                                <tr>
+                                    <td class="text-break">@r.Label</td>
+                                    <td aria-hidden="true"><div class="stat-bar" style="width: @(r.Count * 100 / max)%"></div></td>
+                                    <td class="text-end">@r.Count</td>
+                                    @if (hasTotal) { <td class="text-end">@r.Total?.ToString("N2")</td> }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    }
+</div>

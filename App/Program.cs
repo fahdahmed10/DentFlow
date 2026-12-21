@@ -15,6 +15,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>();
 builder.Services.AddScoped<IPhotoStorage, PhotoStorage>(); //this means one photo storages is created per web request
 builder.Services.AddScoped<IPatientAccess, PatientAccess>();
+builder.Services.AddScoped<DocumentStorage>(); // private medical files (member 5)
 builder.Services.AddCalendarSync(); // Google Calendar sync for appointments; off when GOOGLE_* settings are empty
 builder.Services.AddScoped<AppointmentService>(); // appointment rules (double-booking, status changes) and calendar sync
 

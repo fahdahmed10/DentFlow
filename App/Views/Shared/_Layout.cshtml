@@ -1,4 +1,25 @@
-﻿<!DOCTYPE html>
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var isDesk = isAdmin || User.IsInRole(RoleNames.Receptionist);
+    var isStaff = isDesk || User.IsInRole(RoleNames.Doctor);
+    var isPatient = User.IsInRole(RoleNames.Patient);
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    var links = new List<(string Text, string Controller, string Action)> { ("Home", "Home", "Index") };
+    if (isAdmin) { links.Add(("Dashboard", "Dashboard", "Index")); }
+    if (isStaff) { links.Add(("Patients", "Patients", "Index")); }
+    if (isPatient) { links.Add(("My profile", "Profile", "Index")); }
+    if (signedIn)
+    {
+        links.Add(("Appointments", "Appointments", "Index"));
+        links.Add(("Doctors", "Doctors", "Index"));
+    }
+    if (isPatient) { links.Add(("My files", "Documents", "Mine")); }
+    if (isDesk) { links.Add(("Inquiries", "Inquiries", "Index")); }
+    if (isAdmin) { links.Add(("Users", "Users", "Index")); }
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -11,67 +32,51 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Dental Clinic</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-xl navbar-dark site-nav mb-4" aria-label="Main">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">Dental Clinic</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        @* <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li> *@
-                        @if (User.Identity?.IsAuthenticated == true)
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto">
+                        @foreach (var link in links)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Patients" asp-action="Index">Patients</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Appointments" asp-action="Index">Appointments</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Doctors" asp-action="Index">Doctors</a>
-                            </li>
-                            @if (User.IsInRole(RoleNames.Admin))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Users" asp-action="Index">Users</a>
-                                </li>
-                            }
-                            <li class="nav-item d-flex align-items-center">
-                                <span class="nav-link text-dark">@User.Identity.Name</span>
-                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Staff login</a>
+                                <a class="nav-link @(current == link.Controller ? "active" : "")"
+                                   asp-controller="@link.Controller" asp-action="@link.Action">@link.Text</a>
                             </li>
                         }
                     </ul>
+                    @if (signedIn)
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-xl-0">
+                            <span class="navbar-text text-break">@User.Identity!.Name</span>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex gap-2 py-2 py-xl-0">
+                            <a class="btn btn-sm btn-outline-light" asp-controller="Account" asp-action="Login">Log in</a>
+                            <a class="btn btn-sm btn-light" asp-controller="Account" asp-action="Register">Register as a patient</a>
+                        </div>
+                    }
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+    <div class="container flex-grow-1">
+        <main role="main" class="pb-4">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-             &copy; 2026 - Dental Clinic @* - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a> *@
-        </div>
+    <footer class="site-footer">
+        <div class="container">&copy; 2026 Dental Clinic</div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
