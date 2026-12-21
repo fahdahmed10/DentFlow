@@ -80,6 +80,10 @@ public class ProfileController : Controller
         profile.CanRecordVisit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Doctor);
         profile.CanSeeClinicalNotes = !isPatient;
 
+        // A doctor sees costs only on their own visits; other roles see all costs.
+        var isDoctor = User.IsInRole(RoleNames.Doctor);
+        var currentUserId = User.GetUserId();
+
         // Visits with their treatments, newest first.
         profile.Visits = await _db.Set<ClinicalVisit>()
             .AsNoTracking()
@@ -91,6 +95,7 @@ public class ProfileController : Controller
                 VisitDate = v.VisitDate,
                 Stage = v.Stage,
                 DoctorName = v.Doctor.User.FullName,
+                CanSeeCost = !isDoctor || v.Doctor.UserId == currentUserId,
                 Outcome = v.Outcome,
                 ClinicalNotes = v.ClinicalNotes,
                 Treatments = v.Treatments
@@ -107,9 +112,17 @@ public class ProfileController : Controller
             .ToListAsync();
 
         // Appointments (Member 3's table), read-only here.
-        var appointments = await _db.Set<Appointment>()
+        var appointmentQuery = _db.Set<Appointment>()
             .AsNoTracking()
-            .Where(a => a.PatientId == id)
+            .Where(a => a.PatientId == id);
+
+        // A doctor sees only their own appointments with this patient.
+        if (isDoctor)
+        {
+            appointmentQuery = appointmentQuery.Where(a => a.Doctor.UserId == currentUserId);
+        }
+
+        var appointments = await appointmentQuery
             .OrderBy(a => a.StartAt)
             .Select(a => new ProfileAppointmentItem
             {
