@@ -10,11 +10,16 @@
     // "Showing 11-20 of 35 patients"
     var shownFrom = (Model.Page - 1) * Model.PageSize + 1;
     var shownTo = Math.Min(Model.Page * Model.PageSize, Model.TotalPatients);
+    var canEdit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Receptionist);
+    var canDelete = User.IsInRole(RoleNames.Admin);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="mb-0">Patients</h1>
-    <a asp-action="Create" class="btn btn-primary">+ Register patient</a>
+    @if (canEdit)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Register patient</a>
+    }
 </div>
 
 @* Success message set by PatientsController.Create after a patient is saved (TempData lasts one redirect). *@
@@ -76,16 +81,20 @@ else
                             <div class="text-muted small">@patient.Email</div>
                         </td>
                         <td class="text-end">
-                            @* Edit: a normal link (GET). Delete: opens the confirmation modal below; the real
-                               deletion is a POST sent by the modal's form, never a link. *@
                             <a asp-controller="Profile" asp-action="Details" asp-route-id="@patient.PatientId"
                                class="btn btn-sm btn-outline-primary">Profile</a>
-                            <a asp-action="Edit" asp-route-id="@patient.PatientId" asp-route-page="@Model.Page"
-                               class="btn btn-sm btn-outline-secondary">Edit</a>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
-                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                    data-patient-id="@patient.PatientId"
-                                    data-patient-name="@patient.FullName">Delete</button>
+                            @if (canEdit)
+                            {
+                                <a asp-action="Edit" asp-route-id="@patient.PatientId" asp-route-page="@Model.Page"
+                                   class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
+                            @if (canDelete)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                        data-patient-id="@patient.PatientId"
+                                        data-patient-name="@patient.FullName">Delete</button>
+                            }
                         </td>
                     </tr>
                 }
