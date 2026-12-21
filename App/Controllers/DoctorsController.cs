@@ -39,7 +39,7 @@ public class DoctorsController : Controller
                 FullName = d.User.FullName,
                 Specialty = d.Specialty,
                 Bio = d.Bio,
-                PhotoPath = d.PhotoPath
+                PhotoPath = d.User.PhotoPath
             })
             .ToListAsync();
 
@@ -58,7 +58,7 @@ public class DoctorsController : Controller
                 FullName = d.User.FullName,
                 Specialty = d.Specialty,
                 Bio = d.Bio,
-                PhotoPath = d.PhotoPath,
+                PhotoPath = d.User.PhotoPath,
                 Email = d.User.Email,
                 LicenseNumber = d.LicenseNumber
             })
@@ -100,7 +100,7 @@ public class DoctorsController : Controller
                 Specialty = d.Specialty,
                 LicenseNumber = d.LicenseNumber,
                 Bio = d.Bio,
-                CurrentPhotoPath = d.PhotoPath ?? string.Empty
+                CurrentPhotoPath = d.User.PhotoPath ?? string.Empty
             })
             .SingleOrDefaultAsync();
 
@@ -130,7 +130,7 @@ public class DoctorsController : Controller
 
         // Never trust the form for the name or the photo path.
         model.FullName = doctor.User.FullName;
-        model.CurrentPhotoPath = doctor.PhotoPath ?? string.Empty;
+        model.CurrentPhotoPath = doctor.User.PhotoPath ?? string.Empty;
 
         var license = model.LicenseNumber?.Trim() ?? string.Empty;
         if (!string.IsNullOrEmpty(license) &&
@@ -152,18 +152,18 @@ public class DoctorsController : Controller
         }
 
         // Photo decision: replace, remove, or keep.
-        var oldPhotoPath = doctor.PhotoPath;
+        var oldPhotoPath = doctor.User.PhotoPath;
         string? newPhotoPath = null;
 
         if (model.Photo is not null && model.Photo.Length > 0)
         {
             // Save the new file first. The old one is deleted only after the database update succeeds.
             newPhotoPath = await _photos.SaveAsync(model.Photo);
-            doctor.PhotoPath = newPhotoPath;
+            doctor.User.PhotoPath = newPhotoPath;
         }
         else if (model.RemovePhoto)
         {
-            doctor.PhotoPath = null;
+            doctor.User.PhotoPath = null;
         }
 
         doctor.Specialty = model.Specialty.Trim();
@@ -186,7 +186,7 @@ public class DoctorsController : Controller
         }
 
         // Saved: the old file is no longer referenced.
-        if (!string.Equals(oldPhotoPath, doctor.PhotoPath, StringComparison.Ordinal))
+        if (!string.Equals(oldPhotoPath, doctor.User.PhotoPath, StringComparison.Ordinal))
         {
             _photos.Delete(oldPhotoPath);
         }

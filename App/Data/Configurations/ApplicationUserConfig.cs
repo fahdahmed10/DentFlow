@@ -22,6 +22,7 @@ public class ApplicationUserConfig : IEntityTypeConfiguration<ApplicationUser>
         builder.HasIndex(u => u.Email).IsUnique();
 
         builder.Property(u => u.FullName).IsRequired().HasMaxLength(150);
+        builder.Property(u => u.PhotoPath).HasMaxLength(500);
         builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(500);
         builder.Property(u => u.IsActive).IsRequired().HasDefaultValue(true);
         builder.Property(u => u.IsPending).IsRequired().HasDefaultValue(false);
