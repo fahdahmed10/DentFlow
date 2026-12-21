@@ -37,7 +37,7 @@
 
 @if (Model.TotalPatients == 0)
 {
-    <div class="alert alert-info">No patients are registered yet. Use "+ Register patient" to add the first one.</div>
+    <div class="alert alert-info">@(User.IsInRole("Doctor") ? "You have no patients yet." : "No patients are registered yet.")</div>
 }
 else
 {

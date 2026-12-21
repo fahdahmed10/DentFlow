@@ -24,49 +24,59 @@ public class ClinicalVisitsController : Controller
     [HttpGet]
     public async Task<IActionResult> Create(int? patientId, int? appointmentId)
     {
-        var model = new ClinicalVisitCreateViewModel
-        {
-            Treatments = [new TreatmentInputViewModel()]
-        };
+    if (!appointmentId.HasValue)
+    {
+        TempData["Error"] = "A visit can only be recorded from an existing appointment.";
+        return patientId.HasValue
+            ? RedirectToAction("Details", "Profile", new { id = patientId.Value })
+            : RedirectToAction("Index", "Patients");
+    }
 
-        if (appointmentId.HasValue)
-        {
-            var appointment = await _db.Set<Appointment>()
-                .AsNoTracking()
-                .Include(a => a.Doctor)
-                .SingleOrDefaultAsync(a => a.AppointmentId == appointmentId.Value);
+    var appointment = await _db.Set<Appointment>()
+        .AsNoTracking()
+        .Include(a => a.Doctor)
+        .SingleOrDefaultAsync(a => a.AppointmentId == appointmentId.Value);
 
-            if (appointment is null)
-            {
-                return NotFound();
-            }
+    if (appointment is null)
+    {
+        return NotFound();
+    }
 
-            // A doctor may record visits only for their own appointments.
-            if (User.IsInRole(RoleNames.Doctor) && appointment.Doctor.UserId != User.GetUserId())
-            {
-                return Forbid();
-            }
+    // A doctor may record visits only for their own appointments.
+    if (User.IsInRole(RoleNames.Doctor) && appointment.Doctor.UserId != User.GetUserId())
+    {
+        return Forbid();
+    }
 
-            if (appointment.Status == AppointmentStatus.Cancelled)
-            {
-                TempData["Error"] = "A cancelled appointment cannot have a visit.";
-                return RedirectToAction("Details", "Profile", new { id = appointment.PatientId });
-            }
+    if (appointment.Status == AppointmentStatus.Cancelled)
+    {
+        TempData["Error"] = "A cancelled appointment cannot have a visit.";
+        return RedirectToAction("Details", "Profile", new { id = appointment.PatientId });
+    }
+        if (appointment.StartAt > DateTime.UtcNow)
+    {
+        TempData["Error"] = "This appointment has not started yet.";
+        return RedirectToAction("Details", "Profile", new { id = appointment.PatientId });
+    }
 
-            // Pre-fill the form from the appointment (times are stored in UTC, the form uses clinic time).
-            model.AppointmentId = appointment.AppointmentId;
-            model.PatientId = appointment.PatientId;
-            model.DoctorId = appointment.DoctorId;
-            model.VisitDate = ClinicTime.ToLocal(appointment.StartAt);
-        }
-        else if (patientId.HasValue)
-        {
-            model.PatientId = patientId;
-        }
+    if (await _db.Set<ClinicalVisit>().AnyAsync(v => v.AppointmentId == appointment.AppointmentId))
+    {
+        TempData["Error"] = "A visit has already been recorded for this appointment.";
+        return RedirectToAction("Details", "Profile", new { id = appointment.PatientId });
+    }
 
-        await PopulateOptionsAsync(model);
+    var model = new ClinicalVisitCreateViewModel
+    {
+        Treatments = [new TreatmentInputViewModel()],
+        AppointmentId = appointment.AppointmentId,
+        PatientId = appointment.PatientId,
+        DoctorId = appointment.DoctorId,
+        VisitDate = ClinicTime.ToLocal(appointment.StartAt)
+    };
 
-        return View(model);
+    await PopulateOptionsAsync(model);
+
+    return View(model);
     }
 
     // POST: /ClinicalVisits/Create
@@ -119,7 +129,11 @@ public class ClinicalVisitsController : Controller
             ModelState.AddModelError(nameof(model.VisitDate), "This time does not exist (daylight saving change).");
         }
 
-        if (model.AppointmentId.HasValue && patientExists && doctorExists)
+        if (!model.AppointmentId.HasValue)
+        {
+            ModelState.AddModelError(string.Empty, "A visit can only be recorded from an existing appointment.");
+        }
+        else if (patientExists && doctorExists)
         {
             var appointment = await _db.Set<Appointment>()
                 .AsNoTracking()
@@ -138,6 +152,10 @@ public class ClinicalVisitsController : Controller
             else if (appointment.Status == AppointmentStatus.Cancelled)
             {
                 ModelState.AddModelError(string.Empty, "A cancelled appointment cannot have a visit.");
+            }
+            else if (appointment.StartAt > DateTime.UtcNow)
+            {
+                ModelState.AddModelError(string.Empty, "This appointment has not started yet.");
             }
             else if (await _db.Set<ClinicalVisit>().AnyAsync(v => v.AppointmentId == model.AppointmentId.Value))
             {
@@ -170,7 +188,7 @@ public class ClinicalVisitsController : Controller
         {
             PatientId = model.PatientId!.Value,
             DoctorId = doctorId!.Value,
-            AppointmentId = model.AppointmentId,
+            AppointmentId = model.AppointmentId!.Value,
             VisitDate = ClinicTime.ToUtc(model.VisitDate!.Value),   // local time typed -> UTC for the database
             Stage = model.Stage,
             Outcome = model.Outcome?.Trim(),
@@ -237,6 +255,7 @@ public class ClinicalVisitsController : Controller
     {
         model.PatientOptions = await _db.Patients
             .AsNoTracking()
+            .Where(p => p.PatientId == model.PatientId)
             .OrderBy(p => p.FirstName)
             .ThenBy(p => p.LastName)
             .Select(p => new SelectListItem
@@ -277,6 +296,7 @@ public class ClinicalVisitsController : Controller
         {
             model.DoctorOptions = await _db.Set<Doctor>()
                 .AsNoTracking()
+                .Where(d => d.DoctorId == model.DoctorId)                
                 .OrderBy(d => d.User.FullName)
                 .Select(d => new SelectListItem
                 {

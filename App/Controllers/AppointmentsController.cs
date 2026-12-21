@@ -162,6 +162,7 @@ public class AppointmentsController : Controller
         if (ModelState.IsValid)
         {
             await CheckDoctorIsFreeAsync(doctor!.DoctorId, doctor.Name, model, ignoreAppointmentId: null);
+            await CheckPatientIsFreeAsync(patientId!.Value, model, ignoreAppointmentId: null);
         }
 
         if (!ModelState.IsValid)
@@ -248,6 +249,7 @@ public class AppointmentsController : Controller
             else
             {
                 await CheckDoctorIsFreeAsync(appointment.DoctorId, DoctorName(appointment.Doctor), model, ignoreAppointmentId: id);
+                await CheckPatientIsFreeAsync(appointment.PatientId, model, ignoreAppointmentId: id);
             }
         }
 
@@ -445,6 +447,18 @@ public class AppointmentsController : Controller
         {
             ModelState.AddModelError(nameof(model.StartAt),
                 $"{doctorName} already has an appointment on {Describe(ClinicTime.ToLocal(clash.StartAt), ClinicTime.ToLocal(clash.EndAt))}. Please choose another time.");
+        }
+    }
+    
+    private async Task CheckPatientIsFreeAsync(int patientId, AppointmentTimeViewModel model, int? ignoreAppointmentId)
+    {
+        var clash = await _appointments.FindPatientOverlapAsync(
+            patientId, ClinicTime.ToUtc(model.StartAt!.Value), ClinicTime.ToUtc(model.EndAt!.Value), ignoreAppointmentId);
+
+        if (clash is not null)
+        {
+            ModelState.AddModelError(nameof(model.StartAt),
+                "This patient already has an appointment at this time. Please choose another time.");
         }
     }
 
