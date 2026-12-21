@@ -7,7 +7,7 @@
 | Doctor profile | `DoctorsController`, `DoctorViewModels`, `Views/Doctors/*` |
 
 ## Rules
-- Visits: Admin, Receptionist and Doctor may record. A doctor can only use their own Doctor record and only see their own visits.
+- Visits: only Admin and Doctor may record; Receptionist can view. A doctor can only use their own Doctor record and only see their own visits.
 - A visit can link to one appointment (unique index); cancelled appointments cannot have a visit.
 - Treatment cost >= 0 (form + database CHECK). Deleting a visit deletes its treatments (Cascade); patients and doctors with visits cannot be deleted (Restrict).
 - Times are typed in clinic time, stored in UTC, shown in clinic time (`ClinicTime`).

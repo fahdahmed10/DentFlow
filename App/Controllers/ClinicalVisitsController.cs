@@ -22,6 +22,7 @@ public class ClinicalVisitsController : Controller
 
     // GET: /ClinicalVisits/Create?patientId=3  or  /ClinicalVisits/Create?appointmentId=7
     [HttpGet]
+    [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Doctor)]
     public async Task<IActionResult> Create(int? patientId, int? appointmentId)
     {
     if (!appointmentId.HasValue)
