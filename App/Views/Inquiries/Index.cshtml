@@ -1,0 +1,56 @@
+@using App.Services
+@model List<App.Models.Entities.ContactInquiry>
+@{
+    ViewData["Title"] = "Inquiries";
+    var status = (string?)ViewBag.Status;
+    int current = ViewBag.Page;
+    int totalPages = ViewBag.TotalPages;
+}
+
+<h1 class="h3 mb-3">Contact inquiries</h1>
+<div class="btn-group mb-3">
+    @foreach (var s in new[] { "", "New", "InReview", "Resolved" })
+    {
+        <a asp-action="Index" asp-route-status="@s"
+           class="btn btn-outline-secondary @((status ?? "") == s ? "active" : "")">@(s == "" ? "All" : s == "InReview" ? "In review" : s)</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <p>No inquiries here.</p>
+}
+else
+{
+    <div class="table-responsive card">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Received</th><th>From</th><th>Subject</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@ClinicTime.ToLocal(i.CreatedAt).ToString("d MMM yyyy, HH:mm")</td>
+                        <td>@i.SenderFname @i.SenderLname</td>
+                        <td><a asp-action="Details" asp-route-id="@i.InquiryId">@i.Subject</a></td>
+                        <td>@(i.Status == "InReview" ? "In review" : i.Status)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (totalPages > 1)
+{
+    <div class="mt-3 d-flex gap-2 align-items-center">
+        @if (current > 1)
+        {
+            <a asp-action="Index" asp-route-status="@status" asp-route-page="@(current - 1)" class="btn btn-outline-secondary">Previous</a>
+        }
+        <span>Page @current of @totalPages</span>
+        @if (current < totalPages)
+        {
+            <a asp-action="Index" asp-route-status="@status" asp-route-page="@(current + 1)" class="btn btn-outline-secondary">Next</a>
+        }
+    </div>
+}

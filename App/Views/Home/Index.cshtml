@@ -1,30 +1,83 @@
-﻿@{
+@model App.Models.ViewModels.ContactFormViewModel
+@{
     ViewData["Title"] = "Home";
 }
 
-<div class="row justify-content-center py-5">
-    <div class="col-lg-8">
-        <div class="card shadow-sm text-center">
-            <div class="card-body p-5">
-                <p class="text-primary fw-semibold mb-2">DENTAL CLINIC</p>
-                <h1 class="display-5 fw-semibold mb-3">Welcome to the Dental Clinic</h1>
-                <p class="lead text-muted mb-4">
-                    A simple system for managing patient information and clinic records.
-                </p>
+<partial name="~/Views/Appointments/_Messages.cshtml" />
 
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <a asp-controller="Patients" asp-action="Index" class="btn btn-primary">
-                        View patients
-                    </a>
-                }
-                else
-                {
-                    <a asp-controller="Account" asp-action="Login" class="btn btn-primary">
-                        Staff login
-                    </a>
-                }
+<section class="hero row gy-4 gx-lg-5 align-items-center">
+    <div class="col-lg-7">
+        <h1 class="mb-3">Care for your teeth, from first visit to follow-up</h1>
+        <p class="lead mb-4">Book with our dentists and keep your appointments, treatments and files in one place.</p>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg me-2 mb-2">Register as a patient</a>
+        }
+        else if (User.IsInRole(RoleNames.Patient))
+        {
+            <a asp-controller="Appointments" asp-action="Book" class="btn btn-primary btn-lg me-2 mb-2">Book an appointment</a>
+        }
+        <a href="#contact" class="btn btn-outline-secondary btn-lg mb-2">Contact the clinic</a>
+    </div>
+    <div class="col-lg-5">
+        <ol class="journey">
+            <li>Register your patient account.</li>
+            <li>Book a time with a dentist.</li>
+            <li>Get examined and treated.</li>
+            <li>Come back for your follow-up.</li>
+        </ol>
+    </div>
+</section>
+
+<section id="contact" class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">Send us a message</h2>
+                <form asp-controller="Home" asp-action="Contact" method="post" class="row g-3">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="col-md-4">
+                        <label asp-for="FirstName" class="form-label"></label>
+                        <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                        <span asp-validation-for="FirstName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MiddleName" class="form-label"></label>
+                        <input asp-for="MiddleName" class="form-control" autocomplete="additional-name" />
+                        <span asp-validation-for="MiddleName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="LastName" class="form-label"></label>
+                        <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                        <span asp-validation-for="LastName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" type="email" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Subject" class="form-label"></label>
+                        <input asp-for="Subject" class="form-control" />
+                        <span asp-validation-for="Subject" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Message" class="form-label"></label>
+                        <textarea asp-for="Message" class="form-control" rows="5"></textarea>
+                        <span asp-validation-for="Message" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Send message</button></div>
+                </form>
             </div>
         </div>
     </div>
-</div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

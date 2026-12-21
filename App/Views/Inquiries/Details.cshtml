@@ -1,0 +1,28 @@
+@using App.Services
+@model App.Models.Entities.ContactInquiry
+@{
+    ViewData["Title"] = "Inquiry";
+}
+
+<partial name="~/Views/Appointments/_Messages.cshtml" />
+
+<h1 class="h3 mb-3 text-break">@Model.Subject</h1>
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="mb-1"><strong>@Model.SenderFname @Model.SenderMname @Model.SenderLname</strong></p>
+        <p class="mb-1"><a href="mailto:@Model.SenderEmail">@Model.SenderEmail</a>, <a href="tel:@Model.SenderPhone">@Model.SenderPhone</a></p>
+        <p class="text-muted">Received @ClinicTime.ToLocal(Model.CreatedAt).ToString("d MMM yyyy, HH:mm")</p>
+        <p class="text-break" style="white-space: pre-line;">@Model.Message</p>
+        @if (Model.HandledBy is not null)
+        {
+            <p class="text-muted mb-0">Last handled by @Model.HandledBy.FullName</p>
+        }
+    </div>
+</div>
+
+<form asp-action="SetStatus" asp-route-id="@Model.InquiryId" method="post" class="d-flex flex-wrap gap-2">
+    <button name="status" value="New" class="btn btn-outline-secondary" disabled="@(Model.Status == "New")">Mark as new</button>
+    <button name="status" value="InReview" class="btn btn-outline-secondary" disabled="@(Model.Status == "InReview")">Mark in review</button>
+    <button name="status" value="Resolved" class="btn btn-primary" disabled="@(Model.Status == "Resolved")">Mark resolved</button>
+    <a asp-action="Index" class="btn btn-link">Back to inquiries</a>
+</form>

@@ -73,6 +73,8 @@
                         <a asp-controller="ClinicalVisits" asp-action="Create" asp-route-patientId="@Model.PatientId"
                            class="btn btn-success">+ Record visit</a>
                     }
+                    <a asp-controller="Documents" asp-action="Index" asp-route-patientId="@Model.PatientId"
+                       class="btn btn-outline-primary">Files</a>
                     @if (isStaff)
                     {
                         <a asp-controller="Patients" asp-action="Index" class="btn btn-outline-secondary">Back to patients</a>

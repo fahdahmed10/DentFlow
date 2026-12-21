@@ -1,0 +1,79 @@
+@using App.Services
+@model App.Models.ViewModels.DocumentsViewModel
+@{
+    ViewData["Title"] = "Files";
+    var canUpload = !User.IsInRole(RoleNames.Patient);
+    var canDelete = User.IsInRole(RoleNames.Admin);
+}
+
+<partial name="~/Views/Appointments/_Messages.cshtml" />
+
+<h1 class="h3">Files for @Model.PatientName</h1>
+<p><a asp-controller="Profile" asp-action="Details" asp-route-id="@Model.PatientId">Back to profile</a></p>
+
+@if (canUpload)
+{
+    <form asp-action="Upload" asp-route-patientId="@Model.PatientId" method="post" enctype="multipart/form-data"
+          class="card card-body mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="file" class="form-label">File (PDF, JPG or PNG, up to 10 MB)</label>
+                <input type="file" id="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+            </div>
+            <div class="col-md-3">
+                <label for="documentType" class="form-label">Type</label>
+                <select id="documentType" name="documentType" class="form-select">
+                    <option value="XRay">X-ray</option>
+                    <option value="Scan">Scan</option>
+                    <option value="Report">Report</option>
+                    <option value="Referral">Referral</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="visitId" class="form-label">Visit (optional)</label>
+                <select id="visitId" name="visitId" class="form-select">
+                    <option value="">Not linked to a visit</option>
+                    @foreach (var v in Model.Visits)
+                    {
+                        <option value="@v.VisitId">@ClinicTime.ToLocal(v.VisitDate).ToString("d MMM yyyy"), @v.Stage</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Upload file</button></div>
+        </div>
+    </form>
+}
+
+@if (Model.Documents.Count == 0)
+{
+    <p>No files have been uploaded yet.</p>
+}
+else
+{
+    <div class="table-responsive card">
+        <table class="table mb-0 align-middle">
+            <thead><tr><th>File</th><th>Type</th><th>Visit</th><th>Uploaded</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Documents)
+                {
+                    <tr>
+                        <td class="text-break">@d.OriginalFileName</td>
+                        <td>@(d.DocumentType == "XRay" ? "X-ray" : d.DocumentType)</td>
+                        <td>@(d.Visit is null ? "-" : ClinicTime.ToLocal(d.Visit.VisitDate).ToString("d MMM yyyy"))</td>
+                        <td>@ClinicTime.ToLocal(d.UploadedAt).ToString("d MMM yyyy") by @d.UploadedBy.FullName</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Download" asp-route-id="@d.DocumentId" class="btn btn-sm btn-outline-secondary">Download</a>
+                            @if (canDelete)
+                            {
+                                <form asp-action="Delete" asp-route-id="@d.DocumentId" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this file permanently?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
