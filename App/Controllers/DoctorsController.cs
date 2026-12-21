@@ -1,0 +1,197 @@
+using App.Data;
+using App.Models;
+using App.Models.Entities;
+using App.Models.ViewModels;
+using App.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace App.Controllers;
+
+// Class-level [Authorize]: everyone must be logged in. Edit is narrowed to Admin below.
+[Authorize]
+public class DoctorsController : Controller
+{
+    private readonly ApplicationDbContext _db;
+    private readonly IPhotoStorage _photos;
+    private readonly ILogger<DoctorsController> _logger;
+
+    public DoctorsController(
+        ApplicationDbContext db,
+        IPhotoStorage photos,
+        ILogger<DoctorsController> logger)
+    {
+        _db = db;
+        _photos = photos;
+        _logger = logger;
+    }
+
+    // GET /Doctors
+    public async Task<IActionResult> Index()
+    {
+        var doctors = await _db.Set<Doctor>()
+            .AsNoTracking()
+            .OrderBy(d => d.User.FullName)
+            .Select(d => new DoctorListItem
+            {
+                DoctorId = d.DoctorId,
+                FullName = d.User.FullName,
+                Specialty = d.Specialty,
+                Bio = d.Bio,
+                PhotoPath = d.PhotoPath
+            })
+            .ToListAsync();
+
+        return View(doctors);
+    }
+
+    // GET /Doctors/Details/3
+    public async Task<IActionResult> Details(int id)
+    {
+        var doctor = await _db.Set<Doctor>()
+            .AsNoTracking()
+            .Where(d => d.DoctorId == id)
+            .Select(d => new DoctorDetailsViewModel
+            {
+                DoctorId = d.DoctorId,
+                FullName = d.User.FullName,
+                Specialty = d.Specialty,
+                Bio = d.Bio,
+                PhotoPath = d.PhotoPath,
+                Email = d.User.Email,
+                LicenseNumber = d.LicenseNumber
+            })
+            .SingleOrDefaultAsync();
+
+        if (doctor is null)
+        {
+            return NotFound();
+        }
+
+        // Private details are removed on the server, not just hidden in the view.
+        var isStaff = User.IsInRole(RoleNames.Admin) ||
+                      User.IsInRole(RoleNames.Receptionist) ||
+                      User.IsInRole(RoleNames.Doctor);
+
+        if (!isStaff)
+        {
+            doctor.Email = null;
+            doctor.LicenseNumber = null;
+        }
+
+        doctor.CanEdit = User.IsInRole(RoleNames.Admin);
+
+        return View(doctor);
+    }
+
+    // GET /Doctors/Edit/3
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var doctor = await _db.Set<Doctor>()
+            .AsNoTracking()
+            .Where(d => d.DoctorId == id)
+            .Select(d => new DoctorEditViewModel
+            {
+                DoctorId = d.DoctorId,
+                FullName = d.User.FullName,
+                Specialty = d.Specialty,
+                LicenseNumber = d.LicenseNumber,
+                Bio = d.Bio,
+                CurrentPhotoPath = d.PhotoPath ?? string.Empty
+            })
+            .SingleOrDefaultAsync();
+
+        return doctor is null ? NotFound() : View(doctor);
+    }
+
+    // POST /Doctors/Edit/3
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, DoctorEditViewModel model)
+    {
+        if (id != model.DoctorId)
+        {
+            return BadRequest();
+        }
+
+        // Tracked on purpose: EF Core sees our changes and writes the UPDATE.
+        var doctor = await _db.Set<Doctor>()
+            .Include(d => d.User)
+            .SingleOrDefaultAsync(d => d.DoctorId == id);
+
+        if (doctor is null)
+        {
+            return NotFound();
+        }
+
+        // Never trust the form for the name or the photo path.
+        model.FullName = doctor.User.FullName;
+        model.CurrentPhotoPath = doctor.PhotoPath ?? string.Empty;
+
+        var license = model.LicenseNumber?.Trim() ?? string.Empty;
+        if (!string.IsNullOrEmpty(license) &&
+            await _db.Set<Doctor>().AnyAsync(d => d.DoctorId != id && d.LicenseNumber == license))
+        {
+            ModelState.AddModelError(nameof(model.LicenseNumber), "Another doctor already uses this license number.");
+        }
+
+        // Same photo rules as patients (size, type, real image bytes).
+        var photoError = await _photos.ValidateAsync(model.Photo);
+        if (photoError is not null)
+        {
+            ModelState.AddModelError(nameof(model.Photo), photoError);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // Photo decision: replace, remove, or keep.
+        var oldPhotoPath = doctor.PhotoPath;
+        string? newPhotoPath = null;
+
+        if (model.Photo is not null && model.Photo.Length > 0)
+        {
+            // Save the new file first. The old one is deleted only after the database update succeeds.
+            newPhotoPath = await _photos.SaveAsync(model.Photo);
+            doctor.PhotoPath = newPhotoPath;
+        }
+        else if (model.RemovePhoto)
+        {
+            doctor.PhotoPath = null;
+        }
+
+        doctor.Specialty = model.Specialty.Trim();
+        doctor.LicenseNumber = license;
+        doctor.Bio = string.IsNullOrWhiteSpace(model.Bio) ? null : model.Bio.Trim();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Updating doctor {DoctorId} failed.", id);
+
+            // Not saved: remove the new file so no orphan stays on disk.
+            _photos.Delete(newPhotoPath);
+
+            ModelState.AddModelError(string.Empty, "The doctor profile could not be saved. Please try again.");
+            return View(model);
+        }
+
+        // Saved: the old file is no longer referenced.
+        if (!string.Equals(oldPhotoPath, doctor.PhotoPath, StringComparison.Ordinal))
+        {
+            _photos.Delete(oldPhotoPath);
+        }
+
+        TempData["Success"] = "Doctor profile updated.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+}

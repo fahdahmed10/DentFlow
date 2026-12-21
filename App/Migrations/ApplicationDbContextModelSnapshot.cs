@@ -324,6 +324,9 @@ namespace App.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<string>("PhotoPath")
+                        .HasColumnType("text");
+
                     b.Property<string>("Specialty")
                         .IsRequired()
                         .HasMaxLength(120)

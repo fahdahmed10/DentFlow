@@ -1,0 +1,53 @@
+@model App.Models.ViewModels.DoctorDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.FullName;
+}
+
+<partial name="~/Views/Appointments/_Messages.cshtml" />
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+               <div class="d-flex gap-4 align-items-start mb-3">
+                    @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+                    {
+                        <img src="@Model.PhotoPath" alt="Photo of @Model.FullName"
+                            class="img-thumbnail" style="width: 140px; height: 140px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="border rounded d-flex align-items-center justify-content-center text-muted"
+                            style="width: 140px; height: 140px;">No photo</div>
+                    }
+                    <div>
+                        <h1 class="h3">@Model.FullName</h1>
+                        <p class="text-muted mb-0">@Model.Specialty</p>
+                    </div>
+                </div>
+
+                <h2 class="h6">About</h2>
+                <p style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(Model.Bio) ? "No biography has been added yet." : Model.Bio)</p>
+
+                @if (Model.Email is not null || Model.LicenseNumber is not null)
+                {
+                    <dl class="row">
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">@Model.Email</dd>
+                        <dt class="col-sm-4">License number</dt>
+                        <dd class="col-sm-8">@Model.LicenseNumber</dd>
+                    </dl>
+                }
+
+                <div class="d-flex gap-2">
+                    @if (Model.CanEdit)
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.DoctorId" class="btn btn-primary">Edit profile</a>
+                    }
+                    <a asp-action="Index" class="btn btn-outline-secondary">Back to doctors</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

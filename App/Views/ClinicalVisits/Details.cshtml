@@ -1,0 +1,227 @@
+@using App.Services
+@model App.Models.Entities.ClinicalVisit
+
+@{
+    ViewData["Title"] = "Clinical Visit Details";
+
+    var patientName = string.Join(" ",
+        new[] { Model.Patient.FirstName, Model.Patient.MiddleName, Model.Patient.LastName }
+            .Where(name => !string.IsNullOrWhiteSpace(name)));
+
+    var treatments = (Model.Treatments ?? new List<App.Models.Entities.Treatment>())
+    .OrderBy(t => t.TreatmentId)
+    .ToList();
+    var totalCost = treatments.Sum(t => t.Cost);
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Clinical Visit Details</h2>
+            <p class="text-muted mb-0">
+                Visit #@Model.VisitId
+            </p>
+        </div>
+
+        <a asp-controller="Profile"
+        asp-action="Details"
+        asp-route-id="@Model.PatientId"
+        class="btn btn-outline-secondary">
+            Back to Patient Profile
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <!-- Visit Information -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Visit Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <strong>Visit ID</strong>
+                    <p>@Model.VisitId</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Visit Date</strong>
+                    <p>@ClinicTime.ToLocal(Model.VisitDate).ToString("dd MMM yyyy, hh:mm tt")</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Visit Stage</strong>
+                    <p>
+                        <span class="badge bg-primary">
+                            @Model.Stage
+                        </span>
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Appointment</strong>
+                    <p>
+                        @(Model.AppointmentId?.ToString() ?? "Not linked to an appointment")
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Information -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Patient Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <strong>Patient Name</strong>
+                    <p>@patientName</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Patient ID</strong>
+                    <p>@Model.PatientId</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Email</strong>
+                    <p>@Model.Patient.Email</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Phone</strong>
+                    <p>@Model.Patient.PhoneNumbers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Information -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Doctor Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <strong>Doctor Name</strong>
+                    <p>@Model.Doctor.User.FullName</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Specialty</strong>
+                    <p>@Model.Doctor.Specialty</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clinical Notes -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Clinical Assessment</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="mb-3">
+                <strong>Outcome</strong>
+                <p class="text-break">
+                    @(string.IsNullOrWhiteSpace(Model.Outcome)
+                        ? "No outcome recorded."
+                        : Model.Outcome)
+                </p>
+            </div>
+
+            <div>
+                <strong>Clinical Notes</strong>
+                <p class="text-break">
+                    @(string.IsNullOrWhiteSpace(Model.ClinicalNotes)
+                        ? "No clinical notes recorded."
+                        : Model.ClinicalNotes)
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Treatments -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Treatments Performed</h5>
+            <span class="badge bg-secondary">
+                @treatments.Count treatment(s)
+            </span>
+        </div>
+
+        <div class="card-body">
+            @if (treatments.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Procedure</th>
+                                <th>Tooth Number</th>
+                                <th>Notes</th>
+                                <th class="text-end">Cost</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @for (var i = 0; i < treatments.Count; i++)
+                            {
+                                var treatment = treatments[i];
+
+                                <tr>
+                                    <td>@(i + 1)</td>
+                                    <td>@treatment.Procedure</td>
+                                    <td>
+                                        @(treatment.ToothNumber?.ToString() ?? "N/A")
+                                    </td>
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(treatment.Notes)
+                                            ? "—"
+                                            : treatment.Notes)
+                                    </td>
+                                    <td class="text-end">
+                                        @treatment.Cost.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                        <tfoot>
+                            <tr class="table-light">
+                                <th colspan="4" class="text-end">
+                                    Total Treatment Cost
+                                </th>
+                                <th class="text-end">
+                                    @totalCost.ToString("N2")
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">
+                    No treatments were recorded for this visit.
+                </p>
+            }
+        </div>
+    </div>
+
+</div>

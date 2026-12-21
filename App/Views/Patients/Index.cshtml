@@ -71,13 +71,15 @@ else
                         <td>@patient.PatientId</td>
                         <td>@patient.FullName</td>
                         <td>@patient.DateOfBirth.ToString("yyyy-MM-dd")</td>
-                        <td>
+                                                <td>
                             <div>@patient.PhoneNumbers</div>
                             <div class="text-muted small">@patient.Email</div>
                         </td>
                         <td class="text-end">
                             @* Edit: a normal link (GET). Delete: opens the confirmation modal below; the real
                                deletion is a POST sent by the modal's form, never a link. *@
+                            <a asp-controller="Profile" asp-action="Details" asp-route-id="@patient.PatientId"
+                               class="btn btn-sm btn-outline-primary">Profile</a>
                             <a asp-action="Edit" asp-route-id="@patient.PatientId" asp-route-page="@Model.Page"
                                class="btn btn-sm btn-outline-secondary">Edit</a>
                             <button type="button" class="btn btn-sm btn-outline-danger"

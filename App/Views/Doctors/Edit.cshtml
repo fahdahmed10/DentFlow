@@ -1,0 +1,65 @@
+@model App.Models.ViewModels.DoctorEditViewModel
+
+@{
+    ViewData["Title"] = "Edit doctor";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3">Edit doctor: @Model.FullName</h1>
+
+        @* enctype="multipart/form-data" is required, otherwise the browser does not send the photo file. *@
+        <form asp-action="Edit" asp-route-id="@Model.DoctorId" method="post" enctype="multipart/form-data">
+            <input type="hidden" asp-for="DoctorId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Photo</label>
+
+                @if (Model.HasPhoto)
+                {
+                    <img src="@Model.CurrentPhotoPath" alt="Current photo"
+                         class="img-thumbnail mb-2" style="max-width: 160px; max-height: 160px;" />
+                    <div class="form-check mb-2">
+                        <input asp-for="RemovePhoto" class="form-check-input" />
+                        <label asp-for="RemovePhoto" class="form-check-label"></label>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted small mb-2">No photo on file.</div>
+                }
+
+                <input asp-for="Photo" type="file" class="form-control"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <div class="form-text">JPG, PNG or WebP, up to 2 MB. Leave empty to keep the current photo.</div>
+                <span asp-validation-for="Photo" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Specialty" class="form-label"></label>
+                <input asp-for="Specialty" class="form-control" />
+                <span asp-validation-for="Specialty" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="LicenseNumber" class="form-label"></label>
+                <input asp-for="LicenseNumber" class="form-control" />
+                <span asp-validation-for="LicenseNumber" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Bio" class="form-label"></label>
+                <textarea asp-for="Bio" class="form-control" rows="5"></textarea>
+                <span asp-validation-for="Bio" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-action="Details" asp-route-id="@Model.DoctorId" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
