@@ -131,6 +131,83 @@ public class AppointmentService
         }
     }
 
+    // Call after a doctor's calendar was changed and saved: moves the doctor's events from the old calendar
+    // to the new one (null = the default clinic calendar). Finished appointments stay in the old calendar as
+    // history; Failed ones are included because a later retry would look for them in the new calendar.
+    // Returns null on success, otherwise a warning to show to the user.
+    public async Task<string?> MoveDoctorEventsAsync(int doctorId, string? oldCalendarId)
+    {
+        if (!_calendar.IsEnabled)
+        {
+            return null;
+        }
+
+        var appointments = await _db.Set<Appointment>()
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor).ThenInclude(d => d.User)
+            .Where(a => a.DoctorId == doctorId
+                        && (a.Status == AppointmentStatus.Booked
+                            || a.Status == AppointmentStatus.Rescheduled
+                            || (a.CalendarSyncStatus == CalendarSyncStatus.Failed && a.ExternalCalendarEventId != null)))
+            .OrderBy(a => a.StartAt)
+            .ToListAsync();
+
+        var notRemoved = 0;
+        var notAdded = 0;
+
+        foreach (var appointment in appointments)
+        {
+            var removed = true;
+            if (appointment.ExternalCalendarEventId is not null)
+            {
+                try
+                {
+                    await _calendar.DeleteEventAsync(oldCalendarId, appointment.ExternalCalendarEventId);
+                }
+                catch (CalendarSyncException ex)
+                {
+                    _logger.LogWarning(ex, "Old calendar event of appointment {AppointmentId} was not removed", appointment.AppointmentId);
+                    removed = false;
+                    notRemoved++;
+                }
+            }
+
+            if (appointment.Status == AppointmentStatus.Cancelled)
+            {
+                // Only its removal was outstanding; a cancelled appointment gets no event in the new calendar.
+                if (removed)
+                {
+                    appointment.CalendarSyncStatus = CalendarSyncStatus.Synced;
+                    appointment.CalendarSyncError = null;
+                }
+            }
+            else
+            {
+                // The old id means nothing in the new calendar. Save per appointment, so an interruption
+                // halfway never leaves an id that points to the wrong calendar.
+                appointment.ExternalCalendarEventId = null;
+                if (await SyncCalendarAsync(appointment.AppointmentId) is not null)
+                {
+                    notAdded++;
+                }
+            }
+
+            await _db.SaveChangesAsync();
+        }
+
+        var problems = new List<string>();
+        if (notAdded > 0)
+        {
+            problems.Add($"{notAdded} appointment(s) could not be added to the new calendar; retry them from the appointments list.");
+        }
+        if (notRemoved > 0)
+        {
+            problems.Add($"{notRemoved} event(s) could not be removed from the old calendar; delete them there by hand.");
+        }
+
+        return problems.Count == 0 ? null : string.Join(" ", problems);
+    }
+
     // Whether this appointment's calendar copy is out of date and worth retrying.
     public static bool NeedsCalendarSync(string calendarSyncStatus, string status) =>
         calendarSyncStatus == CalendarSyncStatus.Failed

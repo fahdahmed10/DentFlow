@@ -54,6 +54,25 @@
                 <span asp-validation-for="Bio" class="text-danger"></span>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="CalendarId" class="form-label"></label>
+                <input asp-for="CalendarId" class="form-control" autocomplete="off" />
+                <div class="form-text">
+                    This doctor's appointments are copied to this calendar. Leave empty to use the shared clinic calendar.
+                    @if (Model.CalendarServiceAccount is not null)
+                    {
+                        <span>First, in Google Calendar, share the doctor's calendar with
+                        <strong class="text-break">@Model.CalendarServiceAccount</strong> using a "Make changes" permission,
+                        then copy the ID from "Integrate calendar".</span>
+                    }
+                    else
+                    {
+                        <span>Calendar sync is currently off on this server.</span>
+                    }
+                </div>
+                <span asp-validation-for="CalendarId" class="text-danger"></span>
+            </div>
+
             <button type="submit" class="btn btn-primary">Save</button>
             <a asp-action="Details" asp-route-id="@Model.DoctorId" class="btn btn-outline-secondary">Cancel</a>
         </form>

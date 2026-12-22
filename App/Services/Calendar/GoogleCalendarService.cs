@@ -22,8 +22,10 @@ public sealed class GoogleCalendarService : ICalendarService, IDisposable
         _logger = logger;
 
         // Loading the key as a ServiceAccountCredential refuses any other kind of credential file.
-        var credential = CredentialFactory
-            .FromFile<ServiceAccountCredential>(credentialsPath)
+        var serviceAccount = CredentialFactory.FromFile<ServiceAccountCredential>(credentialsPath);
+        ServiceAccountEmail = serviceAccount.Id;
+
+        var credential = serviceAccount
             .ToGoogleCredential()
             .CreateScoped(CalendarService.Scope.CalendarEvents);
 
@@ -38,6 +40,24 @@ public sealed class GoogleCalendarService : ICalendarService, IDisposable
     }
 
     public bool IsEnabled => true;
+
+    public string? ServiceAccountEmail { get; }
+
+    public async Task CheckAccessAsync(string calendarId, CancellationToken cancellationToken = default)
+    {
+        // Listing events also reports our permission on the calendar, so no test event is needed.
+        var request = _calendar.Events.List(calendarId);
+        request.MaxResults = 1;
+        request.Fields = "accessRole";
+        var result = await RunAsync("open the calendar", () =>
+            request.ExecuteAsync(cancellationToken), cancellationToken);
+
+        if (result.AccessRole is "none" or "freeBusyReader" or "reader")
+        {
+            throw new CalendarSyncException(
+                "The calendar is shared with the service account as view-only; it needs a \"Make changes\" permission.");
+        }
+    }
 
     public async Task<string?> CreateEventAsync(CalendarEventDetails details, CancellationToken cancellationToken = default)
     {

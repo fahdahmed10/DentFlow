@@ -3,6 +3,7 @@ using App.Models;
 using App.Models.Entities;
 using App.Models.ViewModels;
 using App.Services;
+using App.Services.Calendar;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,15 +16,21 @@ public class DoctorsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly IPhotoStorage _photos;
+    private readonly ICalendarService _calendar;
+    private readonly AppointmentService _appointments;
     private readonly ILogger<DoctorsController> _logger;
 
     public DoctorsController(
         ApplicationDbContext db,
         IPhotoStorage photos,
+        ICalendarService calendar,
+        AppointmentService appointments,
         ILogger<DoctorsController> logger)
     {
         _db = db;
         _photos = photos;
+        _calendar = calendar;
+        _appointments = appointments;
         _logger = logger;
     }
 
@@ -103,11 +110,18 @@ public class DoctorsController : Controller
                 Specialty = d.Specialty,
                 LicenseNumber = d.LicenseNumber,
                 Bio = d.Bio,
+                CalendarId = d.ExternalCalendarId,
                 CurrentPhotoPath = d.User.PhotoPath ?? string.Empty
             })
             .SingleOrDefaultAsync();
 
-        return doctor is null ? NotFound() : View(doctor);
+        if (doctor is null)
+        {
+            return NotFound();
+        }
+
+        doctor.CalendarServiceAccount = _calendar.ServiceAccountEmail;
+        return View(doctor);
     }
 
     // POST /Doctors/Edit/3
@@ -134,12 +148,35 @@ public class DoctorsController : Controller
         // Never trust the form for the name or the photo path.
         model.FullName = doctor.User.FullName;
         model.CurrentPhotoPath = doctor.User.PhotoPath ?? string.Empty;
+        model.CalendarServiceAccount = _calendar.ServiceAccountEmail;
 
         var license = model.LicenseNumber?.Trim() ?? string.Empty;
         if (!string.IsNullOrEmpty(license) &&
             await _db.Set<Doctor>().AnyAsync(d => d.DoctorId != id && d.LicenseNumber == license))
         {
             ModelState.AddModelError(nameof(model.LicenseNumber), "Another doctor already uses this license number.");
+        }
+
+        var oldCalendarId = doctor.ExternalCalendarId;
+        var calendarId = string.IsNullOrWhiteSpace(model.CalendarId) ? null : model.CalendarId.Trim();
+        var calendarChanged = calendarId != oldCalendarId;
+        if (calendarChanged && calendarId is not null && ModelState.IsValid)
+        {
+            if (await _db.Set<Doctor>().AnyAsync(d => d.DoctorId != id && d.ExternalCalendarId == calendarId))
+            {
+                ModelState.AddModelError(nameof(model.CalendarId), "Another doctor already uses this calendar.");
+            }
+            else
+            {
+                try
+                {
+                    await _calendar.CheckAccessAsync(calendarId, HttpContext.RequestAborted);
+                }
+                catch (CalendarSyncException ex)
+                {
+                    ModelState.AddModelError(nameof(model.CalendarId), ex.Message);
+                }
+            }
         }
 
         // Same photo rules as patients (size, type, real image bytes).
@@ -172,6 +209,7 @@ public class DoctorsController : Controller
         doctor.Specialty = model.Specialty.Trim();
         doctor.LicenseNumber = license;
         doctor.Bio = string.IsNullOrWhiteSpace(model.Bio) ? null : model.Bio.Trim();
+        doctor.ExternalCalendarId = calendarId;
 
         try
         {
@@ -192,6 +230,11 @@ public class DoctorsController : Controller
         if (!string.Equals(oldPhotoPath, doctor.User.PhotoPath, StringComparison.Ordinal))
         {
             _photos.Delete(oldPhotoPath);
+        }
+
+        if (calendarChanged)
+        {
+            TempData["Warning"] = await _appointments.MoveDoctorEventsAsync(id, oldCalendarId);
         }
 
         TempData["Success"] = "Doctor profile updated.";
